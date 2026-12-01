@@ -6,10 +6,12 @@ import {
   ArrowDownRight,
   ArrowLeft,
   ArrowUpRight,
+  BookOpen,
   Building2,
   Calendar as CalendarIcon,
   Check,
   CheckCircle2,
+  CheckSquare,
   ChevronDown,
   ChevronLeft,
   ChevronRight,
@@ -27,8 +29,8 @@ import {
   Globe,
   LayoutDashboard,
   LogOut,
-  Menu,
   MessageCircle,
+  MoreHorizontal,
   Palette,
   Pencil,
   Percent,
@@ -36,6 +38,7 @@ import {
   RotateCcw,
   Search,
   Settings,
+  Square,
   Trash2,
   Trophy,
   Wallet,
@@ -53,6 +56,71 @@ const XP_PER_LEVEL = 500;
 const CURRENT_SEASON_VERSION = 'official_zero_v1';
 const QUICK_XP_PRESETS = [50, 100, 150, 250, 500];
 const REWARD_EMOJI_OPTIONS = ['💪', '🌅', '🍔', '⚡', '🎮', '🍕', '🏖️', '🏆'];
+
+const NOTE_CATEGORIES = [
+  'Ventas & Onboarding',
+  'Producción & Rodajes',
+  'Edición & Entrega',
+  'Notas & Guiones',
+];
+
+const NOTE_CLIENT_OPTIONS = [
+  'Dolciangel',
+  'La Lanchita',
+  "King's Barber",
+  'VictoriaCakes',
+  'Nachitos',
+  'Zenda Agency',
+];
+
+const INITIAL_SYSTEM_NOTES = [
+  {
+    id: 'note-seed-onboarding',
+    title: 'Checklist de Nuevo Cliente (Onboarding)',
+    category: 'Ventas & Onboarding',
+    linkedClient: '',
+    content: 'Flujo obligatorio antes de iniciar grabaciones o automatizaciones con cualquier cuenta nueva.',
+    checklist: [
+      { id: 'chk-onb-1', text: 'Cobrar 50% adelanto', done: false, xpCredited: false },
+      { id: 'chk-onb-2', text: 'Pedir logo/colores/accesos', done: false, xpCredited: false },
+      { id: 'chk-onb-3', text: 'Crear color en Zenda Reels Studio', done: false, xpCredited: false },
+      { id: 'chk-onb-4', text: 'Fijar bloque de rodaje quincenal', done: false, xpCredited: false },
+    ],
+    createdAt: '2026-12-01T08:00:00.000Z',
+    updatedAt: '2026-12-01T08:00:00.000Z',
+  },
+  {
+    id: 'note-seed-rodaje',
+    title: 'Protocolo de Rodaje Masivo (90 min)',
+    category: 'Producción & Rodajes',
+    linkedClient: '',
+    content: 'Llegar con estructura de guiones lista y aprovechar los 90 min en locación sin interrupciones.',
+    checklist: [
+      { id: 'chk-rod-1', text: 'Batería/micro listos', done: false, xpCredited: false },
+      { id: 'chk-rod-2', text: 'Grabar 6-8 guiones en bloque', done: false, xpCredited: false },
+      { id: 'chk-rod-3', text: 'Renombrar crudo1, crudo2...', done: false, xpCredited: false },
+      { id: 'chk-rod-4', text: 'Subir a Drive', done: false, xpCredited: false },
+    ],
+    createdAt: '2026-12-01T08:05:00.000Z',
+    updatedAt: '2026-12-01T08:05:00.000Z',
+  },
+  {
+    id: 'note-seed-semanal',
+    title: 'Regla de Producción Semanal',
+    category: 'Edición & Entrega',
+    linkedClient: '',
+    content: 'Cadencia semanal oficial de Zenda para cumplir metas sin atrasos.',
+    checklist: [
+      { id: 'chk-sem-1', text: 'Lunes Guiones', done: false, xpCredited: false },
+      { id: 'chk-sem-2', text: 'Martes/Miércoles Rodaje', done: false, xpCredited: false },
+      { id: 'chk-sem-3', text: 'Jueves Fábrica de Edición', done: false, xpCredited: false },
+      { id: 'chk-sem-4', text: 'Viernes Programación', done: false, xpCredited: false },
+      { id: 'chk-sem-5', text: 'Sábado Zenda y Código', done: false, xpCredited: false },
+    ],
+    createdAt: '2026-12-01T08:10:00.000Z',
+    updatedAt: '2026-12-01T08:10:00.000Z',
+  },
+];
 
 const DEFAULT_WEEKLY_REWARDS = [
   { id: 'rew-gym', emoji: '💪', title: 'Ir al gym juntos' },
@@ -535,9 +603,31 @@ export default function AdminDashboard() {
   };
 
   // Secciones del Sidebar:
-  // 'command' | 'clients' | 'pipeline' | 'calendar' | 'finances'
+  // 'command' | 'clients' | 'pipeline' | 'calendar' | 'systems' | 'finances'
   const [activeTab, setActiveTab] = useState('command');
-  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [mobileMoreSheetOpen, setMobileMoreSheetOpen] = useState(false);
+
+  // Operador activo en este dispositivo (Kevin | Marco) para acreditar +15 XP 🔥 al instante
+  const [activeOperator, setActiveOperator] = useState(() => {
+    try {
+      const saved = localStorage.getItem('zenda_active_operator');
+      if (saved === 'Marco' || saved === 'Kevin') return saved;
+    } catch {
+      // ignore storage error
+    }
+    const emailStr = String(auth?.currentUser?.email || '').toLowerCase();
+    return emailStr.includes('marco') ? 'Marco' : 'Kevin';
+  });
+
+  const handleChangeActiveOperator = (who) => {
+    const resolved = who === 'Marco' ? 'Marco' : 'Kevin';
+    setActiveOperator(resolved);
+    try {
+      localStorage.setItem('zenda_active_operator', resolved);
+    } catch {
+      // ignore storage error
+    }
+  };
 
   // Reloj en tiempo real (se actualiza cada 30 segundos) para el contador de 'Horas desde la última publicación'
   const [nowMs, setNowMs] = useState(() => Date.now());
@@ -556,6 +646,41 @@ export default function AdminDashboard() {
   const [calendarEvents, setCalendarEvents] = useState([]);
   const [finances, setFinances] = useState([]);
   const [inboundOnboardings, setInboundOnboardings] = useState([]);
+
+  // Módulo "Sistemas & Notas" (Mini-Notion sincronizado con Firestore: zenda_notes)
+  const [notesList, setNotesList] = useState(() => {
+    try {
+      const raw = localStorage.getItem('zenda_notes_cache_v1');
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        if (Array.isArray(parsed) && parsed.length > 0) return parsed;
+      }
+    } catch {
+      // ignore cache parse error
+    }
+    return INITIAL_SYSTEM_NOTES;
+  });
+  const [activeNoteId, setActiveNoteId] = useState(() => {
+    try {
+      const raw = localStorage.getItem('zenda_notes_cache_v1');
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        if (Array.isArray(parsed) && parsed.length > 0) return parsed[0].id;
+      }
+    } catch {
+      // ignore cache parse error
+    }
+    return INITIAL_SYSTEM_NOTES[0]?.id || null;
+  });
+  const [noteCategoryFilter, setNoteCategoryFilter] = useState('all');
+  const [noteSearchQuery, setNoteSearchQuery] = useState('');
+  const [newChecklistItemText, setNewChecklistItemText] = useState('');
+  const [noteSaveStatus, setNoteSaveStatus] = useState('');
+  const [mobileNoteEditorOpen, setMobileNoteEditorOpen] = useState(false);
+  const [confirmDeleteNoteId, setConfirmDeleteNoteId] = useState(null);
+  const notesSeedAttemptedRef = useRef(false);
+  const lastNoteLocalWriteMsRef = useRef({});
+  const noteWriteTimersRef = useRef({});
 
   // Estados del Tablero RPG / Videojuego Táctico (Solo Leveling + Linear)
   const [quickMissionKevin, setQuickMissionKevin] = useState({
@@ -1225,6 +1350,7 @@ export default function AdminDashboard() {
     let unsubFinances;
     let unsubOnboarding;
     let unsubLeads;
+    let unsubNotes;
 
     import('firebase/firestore').then(
       ({ collection, onSnapshot, query, orderBy, doc, setDoc }) => {
@@ -1631,6 +1757,65 @@ export default function AdminDashboard() {
         } catch (e) {
           console.warn('[Firestore] Error query leads:', e);
         }
+
+        // 8. zenda_notes (Sistemas & Notas - Mini-Notion en tiempo real)
+        try {
+          const colNotes = collection(db, 'zenda_notes');
+          unsubNotes = onSnapshot(
+            colNotes,
+            async (snapshot) => {
+              if (snapshot.empty) {
+                if (!notesSeedAttemptedRef.current) {
+                  notesSeedAttemptedRef.current = true;
+                  try {
+                    await Promise.all(
+                      INITIAL_SYSTEM_NOTES.map((note) =>
+                        setDoc(doc(db, 'zenda_notes', note.id), note),
+                      ),
+                    );
+                  } catch (seedErr) {
+                    console.warn('[Firestore] No se pudo sembrar zenda_notes:', seedErr);
+                  }
+                }
+                return;
+              }
+              const liveNotes = snapshot.docs.map((d) => ({
+                id: d.id,
+                ...d.data(),
+              }));
+              setNotesList((prev) => {
+                const nowLocal = Date.now();
+                const merged = liveNotes.map((cloudNote) => {
+                  const lastWrite = lastNoteLocalWriteMsRef.current[cloudNote.id] || 0;
+                  if (nowLocal - lastWrite < 1500) {
+                    const localMatch = prev.find((n) => n.id === cloudNote.id);
+                    if (localMatch) return localMatch;
+                  }
+                  return {
+                    ...cloudNote,
+                    checklist: Array.isArray(cloudNote.checklist)
+                      ? cloudNote.checklist
+                      : [],
+                  };
+                });
+                merged.sort((a, b) =>
+                  String(b.updatedAt || b.createdAt || '').localeCompare(
+                    String(a.updatedAt || a.createdAt || ''),
+                  ),
+                );
+                try {
+                  localStorage.setItem('zenda_notes_cache_v1', JSON.stringify(merged));
+                } catch {
+                  // ignore storage error
+                }
+                return merged;
+              });
+            },
+            (err) => console.warn('[Firestore] zenda_notes listener:', err),
+          );
+        } catch (e) {
+          console.warn('[Firestore] Error query zenda_notes:', e);
+        }
       },
     );
 
@@ -1644,6 +1829,7 @@ export default function AdminDashboard() {
       if (unsubFinances) unsubFinances();
       if (unsubOnboarding) unsubOnboarding();
       if (unsubLeads) unsubLeads();
+      if (unsubNotes) unsubNotes();
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
@@ -3291,11 +3477,268 @@ export default function AdminDashboard() {
     showToast('Guardado en Zenda OS');
   };
 
+  // ============================================================================
+  // FEEDBACK ADICTIVO EN VIVO (+15 XP 🔥) Y CRUD DE "SISTEMAS & NOTAS" (zenda_notes)
+  // ============================================================================
+
+  const awardOperatorXp = ({
+    player = activeOperator,
+    amount = 15,
+    action,
+    category = 'Sistemas & Notas',
+    historyType = 'quest',
+  }) => {
+    const resolvedPlayer = normalizeAssignee(player) === 'Marco' ? 'Marco' : 'Kevin';
+    const xpKey = resolvedPlayer === 'Kevin' ? 'kevinBaseXP' : 'marcoBaseXP';
+    const xpDelta = Math.max(1, Number(amount) || 15);
+    const nowIso = new Date().toISOString();
+    const exactTimeStr = formatExactTime(new Date());
+
+    const newLogEntry = {
+      id: `act-xp-${Date.now()}-${Math.random().toString(36).slice(2, 5)}`,
+      player: resolvedPlayer,
+      action: action || `+${xpDelta} XP`,
+      category,
+      difficulty: 'Acción Rápida',
+      xp: xpDelta,
+      time: exactTimeStr,
+      createdAt: nowIso,
+    };
+
+    const newHistoryEntry = {
+      id: `hist-xp-${Date.now()}-${Math.random().toString(36).slice(2, 5)}`,
+      type: historyType,
+      player: resolvedPlayer,
+      account: category,
+      title: action || `+${xpDelta} XP`,
+      link: '',
+      xp: xpDelta,
+      date: todayDateStr,
+      time: exactTimeStr,
+      createdAt: nowIso,
+    };
+
+    updateRpgState((prev) => {
+      const prevXP = Math.max(0, Number(prev[xpKey] ?? 0) || 0);
+      const nextXP = prevXP + xpDelta;
+      return {
+        ...prev,
+        [xpKey]: nextXP,
+        xp: {
+          Kevin: resolvedPlayer === 'Kevin' ? nextXP : Math.max(0, Number(prev.kevinBaseXP ?? prev.xp?.Kevin ?? 0) || 0),
+          Marco: resolvedPlayer === 'Marco' ? nextXP : Math.max(0, Number(prev.marcoBaseXP ?? prev.xp?.Marco ?? 0) || 0),
+        },
+        activityLog: [newLogEntry, ...(prev.activityLog || [])].slice(0, 15),
+        history: [newHistoryEntry, ...(prev.history || [])].slice(0, 200),
+      };
+    });
+
+    playRpgSound('xp', rpgState.soundEnabled);
+    showFloatingXp(resolvedPlayer, xpDelta, `+${xpDelta} XP 🔥`);
+    showToast(`+${xpDelta} XP 🔥 · ${resolvedPlayer}`);
+  };
+
+  const persistNoteToStorageAndCloud = async (noteId, updatedNote, immediate = false) => {
+    lastNoteLocalWriteMsRef.current[noteId] = Date.now();
+    const writeFn = async () => {
+      if (isFirebaseConfigured && db) {
+        try {
+          const { doc, setDoc } = await import('firebase/firestore');
+          await setDoc(doc(db, 'zenda_notes', noteId), updatedNote, { merge: true });
+        } catch (err) {
+          console.warn('[Firestore] Error guardando nota en zenda_notes:', err);
+        }
+      }
+      setNoteSaveStatus('Guardado ✓');
+    };
+
+    if (noteWriteTimersRef.current[noteId]) {
+      clearTimeout(noteWriteTimersRef.current[noteId]);
+    }
+    if (immediate) {
+      await writeFn();
+    } else {
+      setNoteSaveStatus('Guardando...');
+      noteWriteTimersRef.current[noteId] = setTimeout(() => {
+        writeFn();
+      }, 450);
+    }
+  };
+
+  const handleCreateNote = async (initialCategory = null) => {
+    const nowIso = new Date().toISOString();
+    const noteId = `note-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
+    const resolvedCategory =
+      initialCategory && NOTE_CATEGORIES.includes(initialCategory)
+        ? initialCategory
+        : noteCategoryFilter !== 'all' && NOTE_CATEGORIES.includes(noteCategoryFilter)
+        ? noteCategoryFilter
+        : 'Notas & Guiones';
+
+    const newNote = {
+      id: noteId,
+      title: 'Nueva Nota / Sistema',
+      category: resolvedCategory,
+      linkedClient: '',
+      content: '',
+      checklist: [],
+      createdAt: nowIso,
+      updatedAt: nowIso,
+    };
+
+    lastNoteLocalWriteMsRef.current[noteId] = Date.now();
+    setNotesList((prev) => {
+      const next = [newNote, ...prev];
+      try {
+        localStorage.setItem('zenda_notes_cache_v1', JSON.stringify(next));
+      } catch {
+        // ignore storage error
+      }
+      return next;
+    });
+    setActiveNoteId(noteId);
+    setMobileNoteEditorOpen(true);
+    setNoteSaveStatus('Guardado ✓');
+
+    if (isFirebaseConfigured && db) {
+      try {
+        const { doc, setDoc } = await import('firebase/firestore');
+        await setDoc(doc(db, 'zenda_notes', noteId), newNote);
+      } catch (err) {
+        console.warn('[Firestore] Error creando nota en zenda_notes:', err);
+      }
+    }
+    showToast('Nueva nota creada en Sistemas & Notas');
+  };
+
+  const handleUpdateNote = (noteId, updates, immediate = false) => {
+    if (!noteId) return;
+    const nowIso = new Date().toISOString();
+    let targetUpdated = null;
+    setNotesList((prev) => {
+      const next = prev.map((n) => {
+        if (n.id !== noteId) return n;
+        targetUpdated = { ...n, ...updates, updatedAt: nowIso };
+        return targetUpdated;
+      });
+      try {
+        localStorage.setItem('zenda_notes_cache_v1', JSON.stringify(next));
+      } catch {
+        // ignore storage error
+      }
+      return next;
+    });
+
+    if (targetUpdated) {
+      persistNoteToStorageAndCloud(noteId, targetUpdated, immediate);
+    }
+  };
+
+  const handleAddChecklistItem = async (noteId) => {
+    const cleanText = newChecklistItemText.trim();
+    if (!noteId || !cleanText) return;
+    const targetNote = notesList.find((n) => n.id === noteId);
+    if (!targetNote) return;
+
+    const newItem = {
+      id: `chk-${Date.now()}-${Math.random().toString(36).slice(2, 5)}`,
+      text: cleanText,
+      done: false,
+      xpCredited: false,
+    };
+    const nextChecklist = [...(targetNote.checklist || []), newItem];
+    setNewChecklistItemText('');
+    handleUpdateNote(noteId, { checklist: nextChecklist }, true);
+  };
+
+  const handleToggleChecklistItem = async (noteId, itemId) => {
+    const targetNote = notesList.find((n) => n.id === noteId);
+    if (!targetNote) return;
+    const targetItem = (targetNote.checklist || []).find((it) => it.id === itemId);
+    if (!targetItem) return;
+
+    const nextDone = !targetItem.done;
+    const shouldAwardXp = nextDone && !targetItem.xpCredited;
+
+    const nextChecklist = (targetNote.checklist || []).map((it) => {
+      if (it.id !== itemId) return it;
+      return {
+        ...it,
+        done: nextDone,
+        xpCredited: nextDone ? true : it.xpCredited,
+      };
+    });
+
+    handleUpdateNote(noteId, { checklist: nextChecklist }, true);
+
+    if (shouldAwardXp) {
+      awardOperatorXp({
+        player: activeOperator,
+        amount: 15,
+        action: `Paso: ${targetItem.text}`,
+        category: targetNote.category || 'Sistemas & Notas',
+      });
+    }
+  };
+
+  const handleDeleteChecklistItem = (noteId, itemId) => {
+    const targetNote = notesList.find((n) => n.id === noteId);
+    if (!targetNote) return;
+    const nextChecklist = (targetNote.checklist || []).filter((it) => it.id !== itemId);
+    handleUpdateNote(noteId, { checklist: nextChecklist }, true);
+  };
+
+  const handleResetNoteChecklist = (noteId) => {
+    const targetNote = notesList.find((n) => n.id === noteId);
+    if (!targetNote) return;
+    const resetList = (targetNote.checklist || []).map((it) => ({
+      ...it,
+      done: false,
+      xpCredited: false,
+    }));
+    handleUpdateNote(noteId, { checklist: resetList }, true);
+    showToast('Checklist reiniciado para nuevo uso');
+  };
+
+  const handleDeleteNote = async (noteId) => {
+    if (!noteId) return;
+    const remaining = notesList.filter((n) => n.id !== noteId);
+    setNotesList(remaining);
+    try {
+      localStorage.setItem('zenda_notes_cache_v1', JSON.stringify(remaining));
+    } catch {
+      // ignore storage error
+    }
+    if (activeNoteId === noteId) {
+      setActiveNoteId(remaining[0]?.id || null);
+      setMobileNoteEditorOpen(false);
+    }
+    showToast('Nota eliminada');
+    if (isFirebaseConfigured && db) {
+      try {
+        const { doc, deleteDoc } = await import('firebase/firestore');
+        await deleteDoc(doc(db, 'zenda_notes', noteId));
+      } catch (err) {
+        console.warn('[Firestore] Error eliminando nota de zenda_notes:', err);
+      }
+    }
+  };
+
   const handleUpdateContentStage = async (id, newStage) => {
     const nowIso = new Date().toISOString();
     const targetItem = contentList.find((c) => c.id === id);
+    const prevCreditedStages = Array.isArray(targetItem?.creditedStages)
+      ? targetItem.creditedStages
+      : [];
+    const stageChanged = targetItem && targetItem.stage !== newStage;
+    const shouldAwardStageXp = stageChanged && !prevCreditedStages.includes(newStage);
+    const nextCreditedStages = shouldAwardStageXp
+      ? [...prevCreditedStages, newStage]
+      : prevCreditedStages;
+
     const updates = {
       stage: newStage,
+      creditedStages: nextCreditedStages,
       ...(newStage === 'Publicado' ? { publishedAt: nowIso } : {}),
     };
 
@@ -3322,7 +3765,18 @@ export default function AdminDashboard() {
       }
     }
 
-    showToast('Guardado en Zenda OS');
+    if (shouldAwardStageXp) {
+      awardOperatorXp({
+        player: activeOperator,
+        amount: 15,
+        action: `Pipeline (${newStage}): ${targetItem.title}`,
+        category: targetItem.client || 'Pipeline',
+        historyType: newStage === 'Publicado' ? 'reel' : 'quest',
+      });
+    } else {
+      showToast('Etapa actualizada en Zenda OS');
+    }
+
     if (isFirebaseConfigured && db && !id.startsWith('local-cnt-')) {
       try {
         const { doc, updateDoc } = await import('firebase/firestore');
@@ -4023,6 +4477,41 @@ export default function AdminDashboard() {
 
   const scriptStatuses = ['Borrador', 'Revisado', 'Grabado', 'En Edición IA', 'Publicado'];
 
+  const noteClientSelectOptions = useMemo(() => {
+    const merged = [...NOTE_CLIENT_OPTIONS];
+    zendaClients.forEach((c) => {
+      const name = String(c?.name || '').trim();
+      if (name && !merged.some((m) => m.toLowerCase() === name.toLowerCase())) {
+        merged.push(name);
+      }
+    });
+    return merged;
+  }, [zendaClients]);
+
+  const filteredNotes = useMemo(() => {
+    const q = noteSearchQuery.trim().toLowerCase();
+    return notesList.filter((note) => {
+      const matchCategory =
+        noteCategoryFilter === 'all' || note.category === noteCategoryFilter;
+      const matchSearch =
+        !q ||
+        String(note.title || '').toLowerCase().includes(q) ||
+        String(note.client || '').toLowerCase().includes(q);
+      return matchCategory && matchSearch;
+    });
+  }, [notesList, noteCategoryFilter, noteSearchQuery]);
+
+  const activeNote = useMemo(() => {
+    if (!filteredNotes.length && !notesList.length) return null;
+    return (
+      filteredNotes.find((n) => n.id === activeNoteId) ||
+      notesList.find((n) => n.id === activeNoteId) ||
+      filteredNotes[0] ||
+      notesList[0] ||
+      null
+    );
+  }, [filteredNotes, notesList, activeNoteId]);
+
   const sidebarNavItems = [
     {
       id: 'command',
@@ -4049,6 +4538,12 @@ export default function AdminDashboard() {
       badge: calendarEvents.filter((e) => !e.completed).length,
     },
     {
+      id: 'systems',
+      label: 'Sistemas & Notas',
+      icon: BookOpen,
+      badge: notesList.length,
+    },
+    {
       id: 'finances',
       label: 'Finanzas & Caja',
       icon: Wallet,
@@ -4057,7 +4552,7 @@ export default function AdminDashboard() {
   ];
 
   return (
-    <div className="flex min-h-screen bg-[#F8FAFC] font-sans text-[#0F172A] antialiased selection:bg-[#0066C5] selection:text-white">
+    <div className="flex min-h-screen overflow-x-hidden bg-[#F8FAFC] font-sans text-[#0F172A] antialiased selection:bg-[#0066C5] selection:text-white">
       {/* Confeti limpio al cerrar las 3 Quests del Día o Meta 12/12 */}
       <AnimatePresence>
         {celebrationBurst && (
@@ -4096,7 +4591,7 @@ export default function AdminDashboard() {
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={{ opacity: 0, y: -20, scale: 0.9 }}
             transition={SPRING_TRANSITION}
-            className="pointer-events-none fixed bottom-20 right-6 z-50 flex items-center gap-2 rounded-xl border border-[#0066C5]/30 bg-white px-3.5 py-2 font-mono text-xs font-bold text-[#0066C5] shadow-md"
+            className="pointer-events-none fixed bottom-24 right-4 z-50 flex items-center gap-2 rounded-xl border border-[#0066C5]/30 bg-white px-3.5 py-2 font-mono text-xs font-bold text-[#0066C5] shadow-md md:bottom-20 md:right-6"
           >
             <Zap className="h-3.5 w-3.5 text-[#0066C5]" />
             <span>
@@ -4106,7 +4601,7 @@ export default function AdminDashboard() {
         )}
       </AnimatePresence>
 
-      {/* Toast flotante en esquina inferior derecha */}
+      {/* Toast flotante en esquina inferior derecha (elevado en móvil sobre la barra inferior) */}
       <AnimatePresence>
         {toastMessage && (
           <motion.div
@@ -4115,12 +4610,12 @@ export default function AdminDashboard() {
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={{ opacity: 0, y: 12, scale: 0.94 }}
             transition={SPRING_TRANSITION}
-            className="fixed bottom-6 right-6 z-50 flex items-center gap-2.5 rounded-xl border border-[#E2E8F0] bg-[#0F172A] px-4 py-2.5 font-mono text-xs font-medium text-white shadow-lg"
+            className="fixed bottom-24 right-4 z-50 flex max-w-[calc(100vw-2rem)] items-center gap-2.5 rounded-xl border border-[#E2E8F0] bg-[#0F172A] px-4 py-2.5 font-mono text-xs font-medium text-white shadow-lg md:bottom-6 md:right-6"
           >
-            <span className="flex h-4 w-4 items-center justify-center rounded-full bg-[#10B981]/20 text-[#10B981]">
+            <span className="flex h-4 w-4 shrink-0 items-center justify-center rounded-full bg-[#10B981]/20 text-[#10B981]">
               <Check className="h-3 w-3" />
             </span>
-            <span>{toastMessage}</span>
+            <span className="truncate">{toastMessage}</span>
           </motion.div>
         )}
       </AnimatePresence>
@@ -4265,30 +4760,29 @@ export default function AdminDashboard() {
       {/* ==================================================================== */}
       {/* CONTENIDO PRINCIPAL + HEADER MINIMALISTA (#FFFFFF / #E2E8F0)         */}
       {/* ==================================================================== */}
-      <div className="flex flex-1 flex-col overflow-y-auto">
-        <header className="sticky top-0 z-30 border-b border-[#E2E8F0] bg-[#FFFFFF] px-4 py-3 text-[#0F172A] sm:px-6">
+      <div className="flex min-w-0 flex-1 flex-col overflow-y-auto">
+        <header className="sticky top-0 z-30 border-b border-[#E2E8F0] bg-[#FFFFFF]/95 px-4 py-3 text-[#0F172A] backdrop-blur-md sm:px-6">
           <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
-            {/* Izquierda: Título + LIVE */}
-            <div className="flex items-center justify-between gap-3">
-              <div className="flex items-center gap-2.5">
-                <button
-                  type="button"
-                  onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
-                  className="rounded-lg border border-[#E2E8F0] bg-white p-2 text-[#0F172A] md:hidden"
-                >
-                  {mobileMenuOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
-                </button>
-                <h1 className="text-base font-bold tracking-tight text-[#0F172A]">
+            {/* Izquierda: Logo móvil + Título + LIVE + Operador activo */}
+            <div className="flex items-center justify-between gap-2">
+              <div className="flex min-w-0 items-center gap-2">
+                <img
+                  src="/isotipo-zenda.png"
+                  alt="Zenda"
+                  className="h-5 w-auto shrink-0 object-contain md:hidden"
+                />
+                <h1 className="truncate text-base font-bold tracking-tight text-[#0F172A]">
                   {activeTab === 'command' && 'Zenda OS'}
                   {activeTab === 'clients' &&
                     (selectedClient360 ? selectedClient360.name : 'Clientes 360°')}
                   {activeTab === 'pipeline' && 'Pipeline'}
                   {activeTab === 'calendar' && 'Calendario'}
+                  {activeTab === 'systems' && 'Sistemas & Notas'}
                   {activeTab === 'finances' && 'Finanzas'}
                 </h1>
 
                 <span
-                  className={`inline-flex items-center gap-1.5 rounded-full border px-2 py-0.5 font-mono text-[10px] font-bold ${
+                  className={`inline-flex shrink-0 items-center gap-1 rounded-full border px-2 py-0.5 font-mono text-[10px] font-bold ${
                     rpgSyncOnline && isFirebaseConfigured
                       ? 'border-[#10B981]/30 bg-[#10B981]/10 text-[#10B981]'
                       : 'border-[#E2E8F0] bg-[#F8FAFC] text-slate-500'
@@ -4303,31 +4797,38 @@ export default function AdminDashboard() {
                 </span>
               </div>
 
-              <div className="flex items-center gap-1.5 lg:hidden">
-                <button
-                  type="button"
-                  onClick={handleEnableBrowserAlerts}
-                  className={`rounded-lg border p-2 text-xs transition-colors ${
-                    notificationPermission === 'granted'
-                      ? 'border-[#10B981]/30 bg-[#10B981]/10 text-[#10B981]'
-                      : 'border-[#E2E8F0] bg-white text-slate-600'
-                  }`}
-                  title="Alertas del navegador"
+              <div className="flex shrink-0 items-center gap-1.5 lg:hidden">
+                <div
+                  className="flex items-center rounded-lg border border-[#E2E8F0] bg-[#F8FAFC] p-0.5 font-mono text-[11px]"
+                  title="Operador activo que recibe +15 XP"
                 >
-                  🔔
-                </button>
+                  {['Kevin', 'Marco'].map((op) => (
+                    <button
+                      key={`mob-op-${op}`}
+                      type="button"
+                      onClick={() => handleChangeActiveOperator(op)}
+                      className={`min-h-[30px] rounded-md px-2 py-0.5 font-bold transition-colors ${
+                        activeOperator === op
+                          ? 'bg-[#0066C5] text-white shadow-xs'
+                          : 'text-slate-500'
+                      }`}
+                    >
+                      {op[0]}
+                    </button>
+                  ))}
+                </div>
                 <button
                   type="button"
                   onClick={() => setSettingsPanelOpen((prev) => !prev)}
-                  className="rounded-lg border border-[#E2E8F0] bg-white p-2 text-slate-600"
+                  className="inline-flex min-h-[36px] min-w-[36px] items-center justify-center rounded-lg border border-[#E2E8F0] bg-white text-slate-600"
                   title="Configuración"
                 >
                   <Settings className="h-4 w-4" />
                 </button>
                 <button
                   type="button"
-                  onClick={() => handleOpenCreateQuestModal('Kevin', 'Zenda Agency')}
-                  className="inline-flex items-center gap-1 rounded-lg bg-[#0066C5] px-3 py-1.5 text-xs font-bold text-white"
+                  onClick={() => handleOpenCreateQuestModal(activeOperator, 'Zenda Agency')}
+                  className="inline-flex min-h-[36px] items-center gap-1 rounded-lg bg-[#0066C5] px-3 py-1.5 text-xs font-bold text-white"
                 >
                   <Plus className="h-3.5 w-3.5" />
                   <span>Misión</span>
@@ -4388,8 +4889,28 @@ export default function AdminDashboard() {
               </div>
             </div>
 
-            {/* Derecha: Íconos discretos (Alertas, Configuración) + Único Botón Principal (+ Misión) */}
+            {/* Derecha: Operador Activo + Íconos discretos + Único Botón Principal (+ Misión) */}
             <div className="hidden items-center gap-2 lg:flex">
+              <div
+                className="flex items-center rounded-lg border border-[#E2E8F0] bg-[#F8FAFC] p-0.5 font-mono text-[11px]"
+                title="Operador activo que recibe +15 XP al completar checks"
+              >
+                {['Kevin', 'Marco'].map((op) => (
+                  <button
+                    key={`desk-op-${op}`}
+                    type="button"
+                    onClick={() => handleChangeActiveOperator(op)}
+                    className={`rounded-md px-2.5 py-1 font-semibold transition-colors ${
+                      activeOperator === op
+                        ? 'bg-[#0066C5] text-white shadow-xs'
+                        : 'text-slate-600 hover:text-[#0F172A]'
+                    }`}
+                  >
+                    {op}
+                  </button>
+                ))}
+              </div>
+
               <button
                 type="button"
                 onClick={handleEnableBrowserAlerts}
@@ -4513,43 +5034,8 @@ export default function AdminDashboard() {
           </AnimatePresence>
         </header>
 
-        {/* Mobile menu dropdown */}
-        <AnimatePresence>
-          {mobileMenuOpen && (
-            <motion.div
-              initial={{ opacity: 0, height: 0 }}
-              animate={{ opacity: 1, height: 'auto' }}
-              exit={{ opacity: 0, height: 0 }}
-              className="overflow-hidden border-b border-[#E2E8F0] bg-white p-3 text-[#0F172A] md:hidden"
-            >
-              <div className="space-y-1">
-                {sidebarNavItems.map((item) => (
-                  <button
-                    key={item.id}
-                    type="button"
-                    onClick={() => {
-                      setActiveTab(item.id);
-                      setMobileMenuOpen(false);
-                    }}
-                    className={`flex w-full items-center justify-between rounded-lg px-3 py-2.5 text-left text-xs font-semibold ${
-                      activeTab === item.id
-                        ? 'bg-[#0066C5]/10 text-[#0066C5]'
-                        : 'text-slate-600'
-                    }`}
-                  >
-                    <span>{item.label}</span>
-                    <span className="rounded-full bg-[#F8FAFC] px-2 py-0.5 font-mono text-[10px]">
-                      {item.badge}
-                    </span>
-                  </button>
-                ))}
-              </div>
-            </motion.div>
-          )}
-        </AnimatePresence>
-
         {/* Tab Content */}
-        <main className="flex-1 p-4 pb-24 sm:p-6 md:pb-10">
+        <main className="flex-1 p-4 pb-28 sm:p-6 md:pb-10">
           <AnimatePresence mode="wait">
             {/* ================================================================ */}
             {/* VISTA PRINCIPAL: DASHBOARD RPG LIMPIO Y ESCANEABLE               */}
@@ -4564,10 +5050,10 @@ export default function AdminDashboard() {
                 className="space-y-5"
               >
                 {/* ============================================================ */}
-                {/* 1. FILA SUPERIOR: 4 CUENTAS (HP, Horas, Perfil y + Publicar) */}
+                {/* 1. FILA SUPERIOR: 4 CUENTAS (Carrusel táctil en móvil)       */}
                 {/* ============================================================ */}
                 <section aria-label="Estado de Cuentas">
-                  <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
+                  <div className="-mx-4 flex snap-x snap-mandatory gap-3 overflow-x-auto px-4 pb-2 sm:mx-0 sm:grid sm:grid-cols-2 sm:overflow-visible sm:px-0 sm:pb-0 lg:grid-cols-4">
                     {accountHealthCards.map((item) => {
                       const {
                         client,
@@ -4589,7 +5075,7 @@ export default function AdminDashboard() {
                       return (
                         <div
                           key={client.id}
-                          className={`flex flex-col justify-between rounded-2xl border bg-[#FFFFFF] p-4 shadow-sm transition-colors ${
+                          className={`flex min-w-[265px] shrink-0 snap-center flex-col justify-between rounded-2xl border bg-[#FFFFFF] p-4 shadow-sm transition-colors sm:min-w-0 sm:shrink ${
                             isHealedFlashing
                               ? 'border-[#10B981]'
                               : 'border-[#E2E8F0]'
@@ -4683,14 +5169,14 @@ export default function AdminDashboard() {
                           )}
                         </div>
 
-                        <div className="flex items-center gap-1.5">
+                        <div className="flex flex-wrap items-center gap-1.5">
                           <button
                             type="button"
                             onClick={() => {
                               setPenaltyConfirmStep(false);
                               setPenaltyModalOpen(true);
                             }}
-                            className="rounded-lg border border-[#EF4444]/30 bg-[#EF4444]/5 px-2.5 py-1 font-mono text-[11px] font-semibold text-[#EF4444] transition-colors hover:bg-[#EF4444] hover:text-white"
+                            className="inline-flex min-h-[36px] items-center rounded-lg border border-[#EF4444]/30 bg-[#EF4444]/5 px-3 py-1.5 font-mono text-[11px] font-semibold text-[#EF4444] transition-colors hover:bg-[#EF4444] hover:text-white"
                             title="Aplicar penalización (-100 XP)"
                           >
                             -100 XP
@@ -4700,7 +5186,7 @@ export default function AdminDashboard() {
                             type="button"
                             disabled={isResettingSeason}
                             onClick={handleOpenResetDuelModal}
-                            className="inline-flex items-center gap-1 rounded-lg border border-[#E2E8F0] bg-[#F8FAFC] px-2.5 py-1 font-mono text-[11px] font-semibold text-slate-600 transition-colors hover:border-[#0066C5] hover:text-[#0066C5]"
+                            className="inline-flex min-h-[36px] items-center gap-1 rounded-lg border border-[#E2E8F0] bg-[#F8FAFC] px-3 py-1.5 font-mono text-[11px] font-semibold text-slate-600 transition-colors hover:border-[#0066C5] hover:text-[#0066C5]"
                             title="Reiniciar temporada a 0 XP"
                           >
                             <RotateCcw className="h-3 w-3" />
@@ -7283,7 +7769,119 @@ export default function AdminDashboard() {
                   })}
                 </div>
 
-                <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
+                {/* Vista Móvil Táctil de Pipeline (md:hidden) */}
+                <div className="space-y-3 md:hidden">
+                  {filteredContent.length === 0 ? (
+                    <div className="rounded-2xl border border-[#E2E8F0] bg-white p-8 text-center font-mono text-xs text-slate-400">
+                      No hay piezas audiovisuales registradas en esta vista.
+                    </div>
+                  ) : (
+                    filteredContent.map((item) => {
+                      const currentStageIdx = contentStages.indexOf(item.stage);
+                      const nextStage =
+                        currentStageIdx >= 0 && currentStageIdx < contentStages.length - 1
+                          ? contentStages[currentStageIdx + 1]
+                          : null;
+                      const stageAlreadyCredited =
+                        nextStage &&
+                        Array.isArray(item.creditedStages) &&
+                        item.creditedStages.includes(nextStage);
+
+                      return (
+                        <div
+                          key={`mob-content-${item.id}`}
+                          className="space-y-3 rounded-2xl border border-[#E2E8F0] bg-white p-4 shadow-sm"
+                        >
+                          <div className="flex items-start justify-between gap-2">
+                            <span className="rounded-md border border-slate-200 bg-slate-50 px-2.5 py-1 font-mono text-[11px] font-semibold text-slate-800">
+                              {item.client}
+                            </span>
+                            <div className="flex items-center gap-2">
+                              {item.driveUrl && (
+                                <a
+                                  href={item.driveUrl}
+                                  target="_blank"
+                                  rel="noopener noreferrer"
+                                  className="inline-flex min-h-[36px] items-center gap-1 rounded-lg border border-cyan-200 bg-cyan-50 px-2.5 py-1 font-mono text-[11px] font-semibold text-cyan-800"
+                                >
+                                  <FolderGit2 className="h-3.5 w-3.5" />
+                                  Drive
+                                </a>
+                              )}
+                              <button
+                                type="button"
+                                onClick={() => handleDeleteContent(item.id)}
+                                className="inline-flex min-h-[36px] min-w-[36px] items-center justify-center rounded-lg text-slate-400 hover:bg-rose-50 hover:text-rose-600"
+                                title="Eliminar pieza"
+                              >
+                                <Trash2 className="h-4 w-4" />
+                              </button>
+                            </div>
+                          </div>
+
+                          <p className="text-sm font-bold leading-snug text-[#0F172A]">
+                            {item.title}
+                          </p>
+
+                          <div className="grid grid-cols-2 gap-2">
+                            <select
+                              value={item.stage}
+                              onChange={(e) => handleUpdateContentStage(item.id, e.target.value)}
+                              className={`min-h-[40px] rounded-xl border px-2.5 py-1.5 font-mono text-[11px] font-semibold outline-none ${getStageBadge(
+                                item.stage,
+                              )}`}
+                            >
+                              {contentStages.map((st) => (
+                                <option key={st} value={st}>
+                                  {st}
+                                </option>
+                              ))}
+                            </select>
+
+                            <select
+                              value={item.assignee || 'Kevin'}
+                              onChange={(e) => handleUpdateContentAssignee(item.id, e.target.value)}
+                              className="min-h-[40px] rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] px-2.5 py-1.5 font-mono text-[11px] font-semibold text-slate-700 outline-none"
+                            >
+                              {item.assignee === 'Angel' && <option value="Angel">Angel</option>}
+                              <option value="Kevin">Kevin</option>
+                              <option value="Marco">Marco</option>
+                            </select>
+                          </div>
+
+                          <div className="flex items-center justify-between gap-2 border-t border-slate-100 pt-2.5">
+                            <span className="flex items-center gap-1 font-mono text-[11px] text-slate-500">
+                              <CalendarIcon className="h-3.5 w-3.5 text-slate-400" />
+                              {item.publishDate || 'Sin fecha'}
+                            </span>
+
+                            {nextStage ? (
+                              <motion.button
+                                type="button"
+                                whileTap={{ scale: 0.96 }}
+                                transition={SPRING_TRANSITION}
+                                onClick={() => handleUpdateContentStage(item.id, nextStage)}
+                                className="inline-flex min-h-[44px] items-center gap-1.5 rounded-xl bg-[#0066C5] px-3.5 py-2 font-mono text-[11px] font-bold text-white shadow-xs hover:bg-[#0052A3]"
+                              >
+                                <span>
+                                  {nextStage} {!stageAlreadyCredited ? '(+15 XP 🔥)' : ''}
+                                </span>
+                              </motion.button>
+                            ) : (
+                              <span className="inline-flex min-h-[36px] items-center gap-1 rounded-xl bg-[#10B981]/10 px-3 py-1 font-mono text-[11px] font-bold text-[#10B981]">
+                                <Check className="h-3.5 w-3.5" />
+                                Publicado
+                              </span>
+                            )}
+                          </div>
+                        </div>
+                      );
+                    })
+                  )}
+                </div>
+
+                {/* Tabla Escritorio de Pipeline (hidden md:block) */}
+                <div className="hidden overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm md:block">
                   <div className="overflow-x-auto">
                     <table className="w-full text-left text-xs">
                       <thead className="border-b border-slate-200 bg-slate-50 font-mono text-[11px] uppercase tracking-wider text-slate-500">
@@ -7336,11 +7934,12 @@ export default function AdminDashboard() {
 
                               <td className="px-5 py-4 whitespace-nowrap">
                                 <select
-                                  value={item.assignee || 'Angel'}
+                                  value={item.assignee || 'Kevin'}
                                   onChange={(e) => handleUpdateContentAssignee(item.id, e.target.value)}
                                   className="rounded-lg border border-slate-200 bg-slate-50 px-2 py-1 font-mono text-[11px] text-slate-700 outline-none cursor-pointer"
                                 >
-                                  <option value="Angel">Angel</option>
+                                  {item.assignee === 'Angel' && <option value="Angel">Angel</option>}
+                                  <option value="Kevin">Kevin</option>
                                   <option value="Marco">Marco</option>
                                 </select>
                               </td>
@@ -7696,6 +8295,472 @@ export default function AdminDashboard() {
                         ))
                       )}
                     </div>
+                  </div>
+                </div>
+              </motion.div>
+            )}
+
+            {/* ================================================================ */}
+            {/* MÓDULO 4.5: SISTEMAS & NOTAS (MINI-NOTION EN FIRESTORE)          */}
+            {/* ================================================================ */}
+            {activeTab === 'systems' && (
+              <motion.div
+                key="tab-systems"
+                initial={{ opacity: 0, scale: 0.98, y: 10 }}
+                animate={{ opacity: 1, scale: 1, y: 0 }}
+                exit={{ opacity: 0, scale: 0.98, y: -8 }}
+                transition={{ duration: 0.2 }}
+                className="space-y-5"
+              >
+                {/* Encabezado, Búsqueda Rápida y Botón + Nueva Nota */}
+                <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+                  <div>
+                    <div className="flex items-center gap-2">
+                      <BookOpen className="h-5 w-5 text-[#0066C5]" />
+                      <h2 className="text-lg font-bold text-[#0F172A]">
+                        Sistemas, Playbooks & Notas
+                      </h2>
+                    </div>
+                    <p className="mt-0.5 text-xs text-slate-500">
+                      SOPs, protocolos y guiones sincronizados en <code className="font-semibold text-slate-800">zenda_notes</code> · Cada check suma <span className="font-mono font-bold text-[#0066C5]">+15 XP 🔥</span> a {activeOperator}.
+                    </p>
+                  </div>
+
+                  <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
+                    <div className="relative flex-1 sm:w-64">
+                      <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+                      <input
+                        type="search"
+                        value={noteSearchQuery}
+                        onChange={(e) => setNoteSearchQuery(e.target.value)}
+                        placeholder="Buscar nota o cliente..."
+                        className="min-h-[44px] w-full rounded-xl border border-[#E2E8F0] bg-white pl-9 pr-3 text-xs text-[#0F172A] placeholder-slate-400 shadow-xs outline-none focus:border-[#0066C5]"
+                      />
+                    </div>
+
+                    <motion.button
+                      type="button"
+                      whileHover={{ y: -1 }}
+                      whileTap={{ scale: 0.96 }}
+                      transition={SPRING_TRANSITION}
+                      onClick={() =>
+                        handleCreateNote(
+                          noteCategoryFilter === 'all' ? NOTE_CATEGORIES[0] : noteCategoryFilter,
+                        )
+                      }
+                      className="inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-xl bg-[#0066C5] px-4 py-2 font-mono text-xs font-bold text-white shadow-sm hover:bg-[#0052A3]"
+                    >
+                      <Plus className="h-4 w-4" />
+                      <span>+ Nueva Nota</span>
+                    </motion.button>
+                  </div>
+                </div>
+
+                {/* Chips filtrables por categoría */}
+                <div className="-mx-4 flex items-center gap-2 overflow-x-auto px-4 pb-1 sm:mx-0 sm:px-0">
+                  {[
+                    { id: 'all', label: `Todas (${notesList.length})` },
+                    ...NOTE_CATEGORIES.map((cat) => ({
+                      id: cat,
+                      label: `${cat} (${notesList.filter((n) => n.category === cat).length})`,
+                    })),
+                  ].map((chip) => {
+                    const isSelected = noteCategoryFilter === chip.id;
+                    return (
+                      <button
+                        key={`note-cat-${chip.id}`}
+                        type="button"
+                        onClick={() => {
+                          setNoteCategoryFilter(chip.id);
+                          setMobileNoteEditorOpen(false);
+                        }}
+                        className={`min-h-[40px] shrink-0 rounded-xl px-3.5 py-2 font-mono text-xs transition-colors ${
+                          isSelected
+                            ? 'bg-[#0F172A] font-bold text-white shadow-xs'
+                            : 'border border-[#E2E8F0] bg-white font-medium text-slate-600 hover:border-[#0066C5] hover:text-[#0066C5]'
+                        }`}
+                      >
+                        {chip.label}
+                      </button>
+                    );
+                  })}
+                </div>
+
+                {/* Vista Master-Detail */}
+                <div className="grid grid-cols-1 gap-5 lg:grid-cols-12">
+                  {/* Columna Izquierda: Lista de Notas */}
+                  <div
+                    className={`space-y-2.5 lg:col-span-4 ${
+                      mobileNoteEditorOpen && activeNote ? 'hidden lg:block' : 'block'
+                    }`}
+                  >
+                    {filteredNotes.length === 0 ? (
+                      <div className="rounded-2xl border border-dashed border-[#E2E8F0] bg-white p-8 text-center">
+                        <p className="font-mono text-xs text-slate-500">
+                          No hay notas en esta vista.
+                        </p>
+                        <button
+                          type="button"
+                          onClick={() =>
+                            handleCreateNote(
+                              noteCategoryFilter === 'all' ? NOTE_CATEGORIES[0] : noteCategoryFilter,
+                            )
+                          }
+                          className="mt-3 inline-flex min-h-[40px] items-center gap-1 rounded-xl bg-[#0066C5]/10 px-3.5 py-2 font-mono text-xs font-bold text-[#0066C5] hover:bg-[#0066C5] hover:text-white"
+                        >
+                          <Plus className="h-3.5 w-3.5" />
+                          Crear primera nota
+                        </button>
+                      </div>
+                    ) : (
+                      filteredNotes.map((note) => {
+                        const isSelected = activeNote?.id === note.id;
+                        const items = Array.isArray(note.checklist) ? note.checklist : [];
+                        const doneItems = items.filter((it) => it.done).length;
+                        const pct =
+                          items.length > 0 ? Math.round((doneItems / items.length) * 100) : 0;
+
+                        return (
+                          <button
+                            key={note.id}
+                            type="button"
+                            onClick={() => {
+                              setActiveNoteId(note.id);
+                              setConfirmDeleteNoteId(null);
+                              setMobileNoteEditorOpen(true);
+                            }}
+                            className={`w-full rounded-2xl border p-4 text-left transition-all ${
+                              isSelected
+                                ? 'border-[#0066C5] bg-white shadow-sm ring-1 ring-[#0066C5]/20'
+                                : 'border-[#E2E8F0] bg-white hover:border-slate-300'
+                            }`}
+                          >
+                            <div className="flex flex-wrap items-center justify-between gap-1.5">
+                              <span className="rounded-md bg-[#F8FAFC] px-2 py-0.5 font-mono text-[10px] font-semibold text-[#0066C5]">
+                                {note.category}
+                              </span>
+                              {note.client && (
+                                <span className="rounded-md border border-[#E2E8F0] bg-white px-2 py-0.5 font-mono text-[10px] font-medium text-slate-600">
+                                  {note.client}
+                                </span>
+                              )}
+                            </div>
+
+                            <h3 className="mt-2 line-clamp-2 text-sm font-bold text-[#0F172A]">
+                              {note.title || 'Sin título'}
+                            </h3>
+
+                            {items.length > 0 && (
+                              <div className="mt-3 space-y-1.5">
+                                <div className="flex items-center justify-between font-mono text-[10px] text-slate-500">
+                                  <span>
+                                    Checklist {doneItems}/{items.length}
+                                  </span>
+                                  <span
+                                    className={
+                                      pct === 100 ? 'font-bold text-[#10B981]' : 'font-semibold'
+                                    }
+                                  >
+                                    {pct}%
+                                  </span>
+                                </div>
+                                <div className="h-1.5 w-full overflow-hidden rounded-full bg-[#E2E8F0]">
+                                  <div
+                                    style={{ width: `${pct}%` }}
+                                    className={`h-full rounded-full transition-all ${
+                                      pct === 100 ? 'bg-[#10B981]' : 'bg-[#0066C5]'
+                                    }`}
+                                  />
+                                </div>
+                              </div>
+                            )}
+                          </button>
+                        );
+                      })
+                    )}
+                  </div>
+
+                  {/* Columna Derecha: Editor Limpio de la Nota Activa */}
+                  <div
+                    className={`lg:col-span-8 ${
+                      !mobileNoteEditorOpen && filteredNotes.length > 0 ? 'hidden lg:block' : 'block'
+                    }`}
+                  >
+                    {!activeNote ? (
+                      <div className="flex min-h-[320px] flex-col items-center justify-center rounded-2xl border border-dashed border-[#E2E8F0] bg-white p-8 text-center">
+                        <BookOpen className="h-8 w-8 text-slate-300" />
+                        <p className="mt-3 text-sm font-semibold text-[#0F172A]">
+                          Selecciona o crea un playbook
+                        </p>
+                        <p className="mt-1 text-xs text-slate-500">
+                          Centraliza procesos, guiones y checklists reutilizables para tu equipo.
+                        </p>
+                      </div>
+                    ) : (
+                      (() => {
+                        const checklistItems = Array.isArray(activeNote.checklist)
+                          ? activeNote.checklist
+                          : [];
+                        const checkedCount = checklistItems.filter((it) => it.done).length;
+                        const checklistPercent =
+                          checklistItems.length > 0
+                            ? Math.round((checkedCount / checklistItems.length) * 100)
+                            : 0;
+
+                        return (
+                          <div className="space-y-5 rounded-2xl border border-[#E2E8F0] bg-white p-4 shadow-sm sm:p-6">
+                            {/* Barra superior móvil + estado de guardado + eliminar */}
+                            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#E2E8F0] pb-3">
+                              <div className="flex items-center gap-2">
+                                <button
+                                  type="button"
+                                  onClick={() => setMobileNoteEditorOpen(false)}
+                                  className="inline-flex min-h-[40px] items-center gap-1 rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] px-3 py-1.5 font-mono text-xs font-semibold text-[#0F172A] lg:hidden"
+                                >
+                                  <ArrowLeft className="h-3.5 w-3.5" />
+                                  <span>Notas</span>
+                                </button>
+                                <span className="font-mono text-[11px] font-semibold text-[#10B981]">
+                                  {noteSaveStatus || 'Sincronizado'}
+                                </span>
+                              </div>
+
+                              <div className="flex items-center gap-2">
+                                {confirmDeleteNoteId === activeNote.id ? (
+                                  <div className="flex items-center gap-1.5">
+                                    <button
+                                      type="button"
+                                      onClick={() => {
+                                        handleDeleteNote(activeNote.id);
+                                        setConfirmDeleteNoteId(null);
+                                      }}
+                                      className="inline-flex min-h-[38px] items-center rounded-xl bg-[#EF4444] px-3 py-1.5 font-mono text-xs font-bold text-white"
+                                    >
+                                      Confirmar borrar
+                                    </button>
+                                    <button
+                                      type="button"
+                                      onClick={() => setConfirmDeleteNoteId(null)}
+                                      className="inline-flex min-h-[38px] items-center rounded-xl border border-[#E2E8F0] px-2.5 py-1.5 font-mono text-xs text-slate-600"
+                                    >
+                                      Cancelar
+                                    </button>
+                                  </div>
+                                ) : (
+                                  <button
+                                    type="button"
+                                    onClick={() => setConfirmDeleteNoteId(activeNote.id)}
+                                    className="inline-flex min-h-[38px] items-center gap-1 rounded-xl border border-[#E2E8F0] px-3 py-1.5 font-mono text-xs font-medium text-slate-500 hover:border-[#EF4444]/40 hover:text-[#EF4444]"
+                                  >
+                                    <Trash2 className="h-3.5 w-3.5" />
+                                    <span>Eliminar</span>
+                                  </button>
+                                )}
+                              </div>
+                            </div>
+
+                            {/* Título grande editable + Selectores de Categoría y Cliente */}
+                            <div className="space-y-3">
+                              <input
+                                type="text"
+                                value={activeNote.title || ''}
+                                onChange={(e) =>
+                                  handleUpdateNote(activeNote.id, { title: e.target.value })
+                                }
+                                placeholder="Título del playbook, SOP o guion..."
+                                className="w-full border-0 bg-transparent p-0 text-lg font-bold tracking-tight text-[#0F172A] placeholder-slate-400 outline-none focus:ring-0 sm:text-xl"
+                              />
+
+                              <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
+                                <div>
+                                  <label className="mb-1 block font-mono text-[10px] uppercase tracking-wider text-slate-500">
+                                    Carpeta / Categoría
+                                  </label>
+                                  <select
+                                    value={activeNote.category || NOTE_CATEGORIES[0]}
+                                    onChange={(e) =>
+                                      handleUpdateNote(
+                                        activeNote.id,
+                                        { category: e.target.value },
+                                        true,
+                                      )
+                                    }
+                                    className="min-h-[42px] w-full rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] px-3 py-2 text-xs font-semibold text-[#0F172A] outline-none focus:border-[#0066C5] focus:bg-white"
+                                  >
+                                    {NOTE_CATEGORIES.map((cat) => (
+                                      <option key={cat} value={cat}>
+                                        {cat}
+                                      </option>
+                                    ))}
+                                  </select>
+                                </div>
+
+                                <div>
+                                  <label className="mb-1 block font-mono text-[10px] uppercase tracking-wider text-slate-500">
+                                    Cliente Vinculado (Opcional)
+                                  </label>
+                                  <select
+                                    value={activeNote.client || ''}
+                                    onChange={(e) =>
+                                      handleUpdateNote(
+                                        activeNote.id,
+                                        { client: e.target.value },
+                                        true,
+                                      )
+                                    }
+                                    className="min-h-[42px] w-full rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] px-3 py-2 text-xs font-semibold text-[#0F172A] outline-none focus:border-[#0066C5] focus:bg-white"
+                                  >
+                                    <option value="">Sin cliente específico</option>
+                                    {noteClientSelectOptions.map((cl) => (
+                                      <option key={cl} value={cl}>
+                                        {cl}
+                                      </option>
+                                    ))}
+                                  </select>
+                                </div>
+                              </div>
+                            </div>
+
+                            {/* Bloque 1: Apuntes / Guion */}
+                            <div>
+                              <label className="mb-1.5 block font-mono text-[11px] font-bold uppercase tracking-wider text-slate-500">
+                                Apuntes / Guion / Reglas
+                              </label>
+                              <textarea
+                                rows={5}
+                                value={activeNote.body || ''}
+                                onChange={(e) =>
+                                  handleUpdateNote(activeNote.id, { body: e.target.value })
+                                }
+                                placeholder="Escribe el guion, protocolo, links clave o reglas operativas..."
+                                className="w-full rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] p-3.5 text-sm leading-relaxed text-[#0F172A] placeholder-slate-400 outline-none transition-colors focus:border-[#0066C5] focus:bg-white"
+                              />
+                            </div>
+
+                            {/* Bloque 2: Checklist Ejecutable */}
+                            <div className="space-y-3 rounded-2xl border border-[#E2E8F0] bg-[#F8FAFC] p-4">
+                              <div className="flex flex-wrap items-center justify-between gap-2">
+                                <div>
+                                  <h4 className="text-xs font-bold uppercase tracking-wider text-[#0F172A]">
+                                    Checklist Ejecutable
+                                  </h4>
+                                  <p className="font-mono text-[11px] text-slate-500">
+                                    {checkedCount} de {checklistItems.length} completados ·{' '}
+                                    <span
+                                      className={
+                                        checklistPercent === 100
+                                          ? 'font-bold text-[#10B981]'
+                                          : 'font-bold text-[#0066C5]'
+                                      }
+                                    >
+                                      {checklistPercent}%
+                                    </span>
+                                  </p>
+                                </div>
+
+                                {checklistItems.length > 0 && (
+                                  <button
+                                    type="button"
+                                    onClick={() => handleResetNoteChecklist(activeNote.id)}
+                                    className="inline-flex min-h-[38px] items-center gap-1.5 rounded-xl border border-[#E2E8F0] bg-white px-3 py-1.5 font-mono text-[11px] font-semibold text-slate-600 transition-colors hover:border-[#0066C5] hover:text-[#0066C5]"
+                                  >
+                                    <RotateCcw className="h-3.5 w-3.5" />
+                                    <span>Reiniciar checklist</span>
+                                  </button>
+                                )}
+                              </div>
+
+                              {/* Barra de Progreso % */}
+                              <div className="h-2 w-full overflow-hidden rounded-full bg-[#E2E8F0]">
+                                <motion.div
+                                  initial={false}
+                                  animate={{ width: `${checklistPercent}%` }}
+                                  transition={{ duration: 0.3, ease: 'easeOut' }}
+                                  className={`h-full rounded-full ${
+                                    checklistPercent === 100 ? 'bg-[#10B981]' : 'bg-[#0066C5]'
+                                  }`}
+                                />
+                              </div>
+
+                              {/* Lista de Items */}
+                              <div className="space-y-2">
+                                {checklistItems.map((item) => (
+                                  <div
+                                    key={item.id}
+                                    className={`flex items-center justify-between gap-2 rounded-xl border bg-white px-3 py-1.5 transition-colors ${
+                                      item.done ? 'border-[#10B981]/30 bg-[#10B981]/5' : 'border-[#E2E8F0]'
+                                    }`}
+                                  >
+                                    <button
+                                      type="button"
+                                      onClick={() => handleToggleChecklistItem(activeNote.id, item.id)}
+                                      className="flex min-h-[44px] flex-1 items-center gap-2.5 text-left"
+                                    >
+                                      {item.done ? (
+                                        <CheckSquare className="h-5 w-5 shrink-0 text-[#10B981]" />
+                                      ) : (
+                                        <Square className="h-5 w-5 shrink-0 text-slate-300" />
+                                      )}
+                                      <span
+                                        className={`text-xs font-medium sm:text-sm ${
+                                          item.done
+                                            ? 'text-slate-400 line-through'
+                                            : 'text-[#0F172A]'
+                                        }`}
+                                      >
+                                        {item.text}
+                                      </span>
+                                    </button>
+
+                                    <div className="flex shrink-0 items-center gap-1.5">
+                                      {!item.done && !item.xpCredited && (
+                                        <span className="rounded-md bg-[#0066C5]/10 px-1.5 py-0.5 font-mono text-[10px] font-bold text-[#0066C5]">
+                                          +15 XP
+                                        </span>
+                                      )}
+                                      <button
+                                        type="button"
+                                        onClick={() =>
+                                          handleDeleteChecklistItem(activeNote.id, item.id)
+                                        }
+                                        className="inline-flex min-h-[36px] min-w-[36px] items-center justify-center rounded-lg text-slate-400 hover:bg-rose-50 hover:text-[#EF4444]"
+                                        title="Quitar ítem"
+                                      >
+                                        <X className="h-3.5 w-3.5" />
+                                      </button>
+                                    </div>
+                                  </div>
+                                ))}
+                              </div>
+
+                              {/* Agregar Nuevo Item con Enter */}
+                              <form
+                                onSubmit={(e) => {
+                                  e.preventDefault();
+                                  handleAddChecklistItem(activeNote.id);
+                                }}
+                                className="flex items-center gap-2 pt-1"
+                              >
+                                <input
+                                  type="text"
+                                  value={newChecklistItemText}
+                                  onChange={(e) => setNewChecklistItemText(e.target.value)}
+                                  placeholder="Nuevo paso del checklist (Enter para añadir)..."
+                                  className="min-h-[44px] flex-1 rounded-xl border border-[#E2E8F0] bg-white px-3.5 py-2 text-xs text-[#0F172A] placeholder-slate-400 outline-none focus:border-[#0066C5]"
+                                />
+                                <button
+                                  type="submit"
+                                  className="inline-flex min-h-[44px] shrink-0 items-center gap-1 rounded-xl bg-[#0F172A] px-4 py-2 font-mono text-xs font-bold text-white hover:bg-slate-800"
+                                >
+                                  <Plus className="h-3.5 w-3.5" />
+                                  <span>Añadir</span>
+                                </button>
+                              </form>
+                            </div>
+                          </div>
+                        );
+                      })()
+                    )}
                   </div>
                 </div>
               </motion.div>
@@ -10052,31 +11117,179 @@ export default function AdminDashboard() {
         )}
       </AnimatePresence>
 
-      {/* Barra de Navegación Inferior Fija para Celular en Campo (md:hidden) */}
+      {/* Sheet Desplegable "Más" para Móvil (Clientes 360°, Finanzas, Operador y Configuración) */}
+      <AnimatePresence>
+        {mobileMoreSheetOpen && (
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            onClick={() => setMobileMoreSheetOpen(false)}
+            className="fixed inset-0 z-50 flex items-end justify-center bg-slate-950/40 backdrop-blur-xs md:hidden"
+          >
+            <motion.div
+              initial={{ y: '100%' }}
+              animate={{ y: 0 }}
+              exit={{ y: '100%' }}
+              transition={{ type: 'spring', stiffness: 360, damping: 32 }}
+              onClick={(e) => e.stopPropagation()}
+              className="w-full rounded-t-3xl border-t border-[#E2E8F0] bg-white p-5 pb-8 shadow-2xl"
+            >
+              <div className="mx-auto mb-4 h-1 w-10 rounded-full bg-slate-200" />
+
+              <div className="mb-4 flex items-center justify-between">
+                <div>
+                  <h3 className="text-sm font-bold text-[#0F172A]">Más en Zenda OS</h3>
+                  <p className="font-mono text-[11px] text-slate-500">
+                    Operador activo: <span className="font-bold text-[#0066C5]">{activeOperator}</span>
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setMobileMoreSheetOpen(false)}
+                  className="inline-flex min-h-[40px] min-w-[40px] items-center justify-center rounded-xl border border-[#E2E8F0] text-slate-500"
+                >
+                  <X className="h-4 w-4" />
+                </button>
+              </div>
+
+              {/* Cambio rápido de Operador para ganar +15 XP en su cuenta */}
+              <div className="mb-4 rounded-2xl border border-[#E2E8F0] bg-[#F8FAFC] p-3">
+                <p className="mb-2 font-mono text-[10px] font-bold uppercase tracking-wider text-slate-500">
+                  ¿Quién está usando este celular? (+15 XP al completar)
+                </p>
+                <div className="grid grid-cols-2 gap-2">
+                  {['Kevin', 'Marco'].map((op) => (
+                    <button
+                      key={`sheet-op-${op}`}
+                      type="button"
+                      onClick={() => handleChangeActiveOperator(op)}
+                      className={`min-h-[44px] rounded-xl border font-mono text-xs font-bold transition-colors ${
+                        activeOperator === op
+                          ? 'border-[#0066C5] bg-[#0066C5] text-white shadow-xs'
+                          : 'border-[#E2E8F0] bg-white text-[#0F172A]'
+                      }`}
+                    >
+                      {op}
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              {/* Accesos Secundarios */}
+              <div className="grid grid-cols-1 gap-2">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setActiveTab('clients');
+                    setMobileMoreSheetOpen(false);
+                  }}
+                  className={`flex min-h-[48px] items-center justify-between rounded-2xl border px-4 py-3 text-left text-xs font-bold ${
+                    activeTab === 'clients'
+                      ? 'border-[#0066C5] bg-[#0066C5]/5 text-[#0066C5]'
+                      : 'border-[#E2E8F0] bg-white text-[#0F172A]'
+                  }`}
+                >
+                  <span className="flex items-center gap-2.5">
+                    <Building2 className="h-4 w-4 text-[#0066C5]" />
+                    Clientes 360° ({zendaClients.length})
+                  </span>
+                  <ChevronRight className="h-4 w-4 text-slate-400" />
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => {
+                    setActiveTab('finances');
+                    setMobileMoreSheetOpen(false);
+                  }}
+                  className={`flex min-h-[48px] items-center justify-between rounded-2xl border px-4 py-3 text-left text-xs font-bold ${
+                    activeTab === 'finances'
+                      ? 'border-[#0066C5] bg-[#0066C5]/5 text-[#0066C5]'
+                      : 'border-[#E2E8F0] bg-white text-[#0F172A]'
+                  }`}
+                >
+                  <span className="flex items-center gap-2.5">
+                    <Wallet className="h-4 w-4 text-[#10B981]" />
+                    Finanzas & Caja ({finances.length})
+                  </span>
+                  <ChevronRight className="h-4 w-4 text-slate-400" />
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => {
+                    setSettingsPanelOpen((prev) => !prev);
+                    setMobileMoreSheetOpen(false);
+                  }}
+                  className="flex min-h-[48px] items-center justify-between rounded-2xl border border-[#E2E8F0] bg-white px-4 py-3 text-left text-xs font-bold text-[#0F172A]"
+                >
+                  <span className="flex items-center gap-2.5">
+                    <Settings className="h-4 w-4 text-slate-600" />
+                    Configuración, Webhook & SFX
+                  </span>
+                  <ChevronRight className="h-4 w-4 text-slate-400" />
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => {
+                    setMobileMoreSheetOpen(false);
+                    handleLogout();
+                  }}
+                  className="flex min-h-[48px] items-center justify-between rounded-2xl border border-[#EF4444]/20 bg-[#EF4444]/5 px-4 py-3 text-left text-xs font-bold text-[#EF4444]"
+                >
+                  <span className="flex items-center gap-2.5">
+                    <LogOut className="h-4 w-4" />
+                    Cerrar Sesión
+                  </span>
+                </button>
+              </div>
+            </motion.div>
+          </motion.div>
+        )}
+      </AnimatePresence>
+
+      {/* Bottom Navigation Bar Fija para Móvil (< 768px) — Área Táctil >= 44px */}
       <nav
-        aria-label="Navegación Móvil en Campo"
-        className="fixed bottom-0 left-0 right-0 z-40 flex items-center justify-around border-t border-[#27272A] bg-[#09090B]/95 px-2 py-2 backdrop-blur-md md:hidden"
+        aria-label="Navegación Móvil Principal"
+        className="fixed bottom-0 left-0 right-0 z-40 flex items-center justify-around border-t border-[#E2E8F0] bg-white/95 px-1.5 pb-[max(0.45rem,env(safe-area-inset-bottom))] pt-1.5 backdrop-blur-md md:hidden"
       >
         {[
-          { id: 'command', shortLabel: 'Hoy', icon: LayoutDashboard },
-          { id: 'clients', shortLabel: 'Cuentas', icon: Building2 },
+          { id: 'command', shortLabel: 'Inicio', icon: LayoutDashboard },
           { id: 'pipeline', shortLabel: 'Pipeline', icon: Film },
           { id: 'calendar', shortLabel: 'Rodajes', icon: CalendarIcon },
-          { id: 'finances', shortLabel: 'Caja', icon: Wallet },
+          { id: 'systems', shortLabel: 'Sistemas', icon: BookOpen },
+          { id: 'more', shortLabel: 'Más', icon: MoreHorizontal },
         ].map((navItem) => {
           const NavIcon = navItem.icon;
-          const isActive = activeTab === navItem.id;
+          const isMoreHighlighted =
+            navItem.id === 'more' &&
+            (mobileMoreSheetOpen || activeTab === 'clients' || activeTab === 'finances');
+          const isActive = navItem.id === 'more' ? isMoreHighlighted : activeTab === navItem.id;
+
           return (
             <button
               key={`mob-nav-${navItem.id}`}
               type="button"
-              onClick={() => setActiveTab(navItem.id)}
-              className={`flex flex-col items-center justify-center rounded-xl px-3 py-1.5 font-mono text-[10px] transition-colors ${
-                isActive ? 'bg-white/15 font-bold text-white' : 'text-zinc-400 hover:text-white'
+              onClick={() => {
+                if (navItem.id === 'more') {
+                  setMobileMoreSheetOpen((prev) => !prev);
+                } else {
+                  setMobileMoreSheetOpen(false);
+                  setActiveTab(navItem.id);
+                }
+              }}
+              className={`flex min-h-[48px] min-w-[58px] flex-col items-center justify-center rounded-xl px-2 py-1 text-[11px] transition-colors ${
+                isActive
+                  ? 'bg-[#0066C5]/10 font-bold text-[#0066C5]'
+                  : 'font-medium text-slate-500 hover:text-[#0F172A]'
               }`}
             >
-              <NavIcon className={`h-4 w-4 ${isActive ? 'text-zenda-cyan' : 'text-zinc-400'}`} />
-              <span className="mt-0.5">{navItem.shortLabel}</span>
+              <NavIcon
+                className={`h-5 w-5 ${isActive ? 'text-[#0066C5]' : 'text-slate-500'}`}
+              />
+              <span className="mt-0.5 leading-none">{navItem.shortLabel}</span>
             </button>
           );
         })}
