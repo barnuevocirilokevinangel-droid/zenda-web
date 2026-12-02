@@ -38,6 +38,7 @@ import {
   RotateCcw,
   Search,
   Settings,
+  Sparkles,
   Square,
   Trash2,
   Trophy,
@@ -45,6 +46,7 @@ import {
   X,
   Zap,
 } from 'lucide-react';
+import AiStrategistModule from '../../components/Admin/AiStrategistModule.jsx';
 import { auth, db, isFirebaseConfigured } from '../../firebase.js';
 import usePageMeta from '../../lib/usePageMeta.js';
 import { buildWhatsAppLink } from '../../lib/whatsapp.js';
@@ -3477,6 +3479,44 @@ export default function AdminDashboard() {
     showToast('Guardado en Zenda OS');
   };
 
+  const handleSendAiScriptToPipeline = async ({
+    client,
+    title,
+    stage = 'Guion listo',
+    assignee = activeOperator,
+    scriptText = '',
+    pillar = '',
+  }) => {
+    if (!String(title || '').trim() || !String(client || '').trim()) return;
+    const nowIso = new Date().toISOString();
+    const record = {
+      title: String(title).trim(),
+      client: String(client).trim(),
+      stage,
+      assignee: normalizeAssignee(assignee),
+      publishDate: getTodayDate(),
+      driveUrl: '',
+      scriptText: String(scriptText || ''),
+      pillar: String(pillar || ''),
+      source: 'ai_strategist',
+      createdAt: nowIso,
+    };
+
+    if (isFirebaseConfigured && db) {
+      try {
+        const { collection, addDoc, serverTimestamp } = await import('firebase/firestore');
+        await addDoc(collection(db, 'zenda_content'), {
+          ...record,
+          serverCreatedAt: serverTimestamp(),
+        });
+      } catch (err) {
+        console.warn('[Firestore] Error enviando guion IA a zenda_content:', err);
+      }
+    } else {
+      setContentList((prev) => [...prev, { id: `local-cnt-${Date.now()}`, ...record }]);
+    }
+  };
+
   // ============================================================================
   // FEEDBACK ADICTIVO EN VIVO (+15 XP 🔥) Y CRUD DE "SISTEMAS & NOTAS" (zenda_notes)
   // ============================================================================
@@ -4538,6 +4578,12 @@ export default function AdminDashboard() {
       badge: calendarEvents.filter((e) => !e.completed).length,
     },
     {
+      id: 'ai_strategist',
+      label: 'Estratega IA',
+      icon: Sparkles,
+      badge: 'IA',
+    },
+    {
       id: 'systems',
       label: 'Sistemas & Notas',
       icon: BookOpen,
@@ -4777,6 +4823,7 @@ export default function AdminDashboard() {
                     (selectedClient360 ? selectedClient360.name : 'Clientes 360°')}
                   {activeTab === 'pipeline' && 'Pipeline'}
                   {activeTab === 'calendar' && 'Calendario'}
+                  {activeTab === 'ai_strategist' && 'Estratega IA'}
                   {activeTab === 'systems' && 'Sistemas & Notas'}
                   {activeTab === 'finances' && 'Finanzas'}
                 </h1>
@@ -7713,9 +7760,14 @@ export default function AdminDashboard() {
                       className="rounded-xl border border-slate-200 bg-white px-3 py-2 font-mono text-xs font-medium text-slate-700 shadow-sm outline-none focus:border-slate-900"
                     >
                       <option value="all">Todos los clientes</option>
-                      {zendaClients.map((c) => (
-                        <option key={c.id} value={c.name}>
-                          {c.name}
+                      {Array.from(
+                        new Set([
+                          ...zendaClients.map((c) => c.name),
+                          ...contentList.map((item) => item.client).filter(Boolean),
+                        ]),
+                      ).map((clientName) => (
+                        <option key={`cnt-flt-${clientName}`} value={clientName}>
+                          {clientName}
                         </option>
                       ))}
                     </select>
@@ -8033,9 +8085,14 @@ export default function AdminDashboard() {
                       className="rounded-xl border border-[#E2E8F0] bg-white px-3 py-2 font-mono text-xs font-medium text-slate-700 shadow-sm outline-none focus:border-[#0066C5]"
                     >
                       <option value="all">Todos los clientes</option>
-                      {zendaClients.map((c) => (
-                        <option key={c.id} value={c.name}>
-                          {c.name}
+                      {Array.from(
+                        new Set([
+                          ...zendaClients.map((c) => c.name),
+                          ...contentList.map((item) => item.client).filter(Boolean),
+                        ]),
+                      ).map((clientName) => (
+                        <option key={`cnt-flt-${clientName}`} value={clientName}>
+                          {clientName}
                         </option>
                       ))}
                     </select>
@@ -8763,6 +8820,26 @@ export default function AdminDashboard() {
                     )}
                   </div>
                 </div>
+              </motion.div>
+            )}
+
+            {/* ================================================================ */}
+            {/* MÓDULO 4.2: ESTRATEGA IA (ADN + RADAR + ESTRATEGIA + GUIONES)   */}
+            {/* ================================================================ */}
+            {activeTab === 'ai_strategist' && (
+              <motion.div
+                key="tab-ai-strategist"
+                initial={{ opacity: 0, scale: 0.98, y: 10 }}
+                animate={{ opacity: 1, scale: 1, y: 0 }}
+                exit={{ opacity: 0, scale: 0.98, y: -8 }}
+                transition={{ duration: 0.2 }}
+              >
+                <AiStrategistModule
+                  activeOperator={activeOperator}
+                  showToast={showToast}
+                  awardOperatorXp={awardOperatorXp}
+                  onSendScriptToPipeline={handleSendAiScriptToPipeline}
+                />
               </motion.div>
             )}
 
@@ -11181,6 +11258,25 @@ export default function AdminDashboard() {
                 <button
                   type="button"
                   onClick={() => {
+                    setActiveTab('calendar');
+                    setMobileMoreSheetOpen(false);
+                  }}
+                  className={`flex min-h-[48px] items-center justify-between rounded-2xl border px-4 py-3 text-left text-xs font-bold ${
+                    activeTab === 'calendar'
+                      ? 'border-[#0066C5] bg-[#0066C5]/5 text-[#0066C5]'
+                      : 'border-[#E2E8F0] bg-white text-[#0F172A]'
+                  }`}
+                >
+                  <span className="flex items-center gap-2.5">
+                    <CalendarIcon className="h-4 w-4 text-[#0066C5]" />
+                    Calendario & Rodajes ({calendarEvents.filter((e) => !e.completed).length})
+                  </span>
+                  <ChevronRight className="h-4 w-4 text-slate-400" />
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => {
                     setActiveTab('clients');
                     setMobileMoreSheetOpen(false);
                   }}
@@ -11258,14 +11354,17 @@ export default function AdminDashboard() {
         {[
           { id: 'command', shortLabel: 'Inicio', icon: LayoutDashboard },
           { id: 'pipeline', shortLabel: 'Pipeline', icon: Film },
-          { id: 'calendar', shortLabel: 'Rodajes', icon: CalendarIcon },
+          { id: 'ai_strategist', shortLabel: 'Estratega', icon: Sparkles },
           { id: 'systems', shortLabel: 'Sistemas', icon: BookOpen },
           { id: 'more', shortLabel: 'Más', icon: MoreHorizontal },
         ].map((navItem) => {
           const NavIcon = navItem.icon;
           const isMoreHighlighted =
             navItem.id === 'more' &&
-            (mobileMoreSheetOpen || activeTab === 'clients' || activeTab === 'finances');
+            (mobileMoreSheetOpen ||
+              activeTab === 'clients' ||
+              activeTab === 'calendar' ||
+              activeTab === 'finances');
           const isActive = navItem.id === 'more' ? isMoreHighlighted : activeTab === navItem.id;
 
           return (
