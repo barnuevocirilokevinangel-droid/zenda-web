@@ -25,8 +25,8 @@ export default function Hero() {
         <em>Cierra más ventas.</em>
       </motion.h1>
       <motion.p variants={entry} className="z-intro">
-        Creamos contenido que trae clientes y sistemas para que dejes el cuaderno y no pierdas ventas por
-        WhatsApp.
+        Grabamos y editamos videos de tu negocio, gestionamos tus redes y conectamos WhatsApp con tu
+        sistema de ventas y stock.
       </motion.p>
       <motion.div variants={entry} className="z-stage">
         <FunnelVideo src={funnel.presentation} />

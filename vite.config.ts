@@ -6,7 +6,7 @@ import { defineConfig } from 'vite';
 export default defineConfig({
   define: {
     __LOCAL_MEDIA__: JSON.stringify(
-      ['videos', 'cases'].flatMap((dir) =>
+      ['videos', 'casos'].flatMap((dir) =>
         existsSync('public/' + dir)
           ? readdirSync('public/' + dir).map((file) => '/' + dir + '/' + file)
           : [],

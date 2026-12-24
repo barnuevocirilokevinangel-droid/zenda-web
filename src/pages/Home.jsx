@@ -14,7 +14,7 @@ const audit = [
   ],
   [
     'Instagram en 5 segundos',
-    'Revisamos si en ese tiempo se entiende qué vendes, para quién y cómo pedirlo.',
+    '¿Se entiende qué vendes y cómo pedirlo? Al gestionar tus redes, grabamos y editamos videos de tus productos para llevar al cliente hasta el pedido.',
   ],
   [
     'Control de ventas y stock',
