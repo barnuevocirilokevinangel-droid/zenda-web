@@ -11,13 +11,13 @@ export default function ScrollManager() {
 
   useEffect(() => {
     if (!hash) {
-      window.scrollTo(0, 0);
+      window.scrollTo({ top: 0, behavior: 'instant' });
       return undefined;
     }
     const id = decodeURIComponent(hash.slice(1));
     const timer = setTimeout(() => {
-      document.getElementById(id)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
-    }, 80);
+      document.getElementById(id)?.scrollIntoView({ behavior: 'auto', block: 'start' });
+    }, 190);
     return () => clearTimeout(timer);
   }, [pathname, hash, key]);
 

@@ -26,7 +26,7 @@ export async function saveDocument(collectionName, data) {
   if (!db) {
     if (import.meta.env.DEV) {
       await new Promise((resolve) => setTimeout(resolve, 900));
-      console.info(`[Zenda] Documento simulado en "${collectionName}" (Firebase no configurado):`, data);
+      console.info(`[Zenda] Documento simulado en "${collectionName}" (Firebase no configurado).`);
       return { simulated: true };
     }
     throw new Error('Firestore no está inicializado.');

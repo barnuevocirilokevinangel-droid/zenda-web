@@ -1,21 +1,45 @@
 import Hero from '../components/Hero.jsx';
-import Marquee from '../components/Marquee.jsx';
-import Metrics from '../components/Metrics.jsx';
-import Verticals from '../components/Verticals.jsx';
 import CaseStudies from '../components/CaseStudies.jsx';
-import Process from '../components/Process.jsx';
-import LeadFunnel from '../components/LeadFunnel.jsx';
+import LeadFunnel from '../components/LeadFunnel';
+import ScrollReveal from '../components/ScrollReveal.jsx';
 
-/** Landing principal ("/"). Navbar y Footer los aporta SiteLayout. */
+const audit = [
+  [
+    'Presencia en Google',
+    'Comprobamos si te encuentran al buscar tu rubro en tu zona y si es fácil llegar a tu local.',
+  ],
+  [
+    'Velocidad de respuesta en WhatsApp',
+    'Medimos cuánto espera un cliente y dónde se detiene la conversación antes de comprar.',
+  ],
+  [
+    'Instagram en 5 segundos',
+    'Revisamos si en ese tiempo se entiende qué vendes, para quién y cómo pedirlo.',
+  ],
+  [
+    'Control de ventas y stock',
+    'Seguimos una venta desde el cobro hasta el inventario para ver qué puedes dejar de anotar en el cuaderno.',
+  ],
+];
+
 export default function Home() {
   return (
     <>
       <Hero />
-      <Marquee />
-      <Metrics />
-      <Verticals />
+      <ScrollReveal as="section" className="z-section z-wrap" id="metodo">
+        <p className="z-label">El método</p>
+        <h2>Lo que auditamos en 48 horas</h2>
+        <ol className="z-method">
+          {audit.map(([title, text], i) => (
+            <li key={title}>
+              <span>0{i + 1}</span>
+              <h3>{title}</h3>
+              <p>{text}</p>
+            </li>
+          ))}
+        </ol>
+      </ScrollReveal>
       <CaseStudies />
-      <Process />
       <LeadFunnel />
     </>
   );

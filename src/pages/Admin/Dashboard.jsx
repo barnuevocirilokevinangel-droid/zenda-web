@@ -1745,7 +1745,7 @@ export default function AdminDashboard() {
                 starProduct: d.data().industry || 'Diagnóstico 60s',
                 avgTicket: d.data().budget || 'Sin definir',
                 bottleneckProcess: d.data().bottleneck || 'Diagnóstico 60s',
-                primaryGoal: 'Diagnóstico 60s',
+                primaryGoal: d.data().date ? 'Auditoría de negocio' : 'Diagnóstico 60s',
                 type: 'leads',
                 ...d.data(),
               }));
@@ -9087,7 +9087,7 @@ export default function AdminDashboard() {
                                     <div className="font-mono text-[11px] text-slate-500">{item.contact}</div>
                                   </td>
                                   <td className="px-5 py-3.5 font-mono text-[11px]">
-                                    {item.type === 'leads' ? 'Diagnóstico 60s' : 'Portal /onboarding'}
+                                    {item.type === 'leads' ? (item.date ? 'Auditoría' : 'Diagnóstico 60s') : 'Portal /onboarding'}
                                   </td>
                                   <td className="px-5 py-3.5 text-right">
                                     <button
@@ -10443,8 +10443,18 @@ export default function AdminDashboard() {
               <div className="mt-4 space-y-3 text-xs">
                 <p><strong>Decisor:</strong> {selectedOnboardingDetail.decisionMaker}</p>
                 <p><strong>Contacto:</strong> {selectedOnboardingDetail.contact}</p>
-                <p><strong>Producto Estrella:</strong> {selectedOnboardingDetail.starProduct}</p>
-                <p><strong>Ticket:</strong> {selectedOnboardingDetail.avgTicket}</p>
+                {selectedOnboardingDetail.type === 'leads' && selectedOnboardingDetail.date ? (
+                  <>
+                    <p><strong>Rubro:</strong> {selectedOnboardingDetail.industry}</p>
+                    <p><strong>Horario solicitado:</strong> {selectedOnboardingDetail.date} · {selectedOnboardingDetail.time} (Perú)</p>
+                    <p><strong>Modalidad:</strong> {selectedOnboardingDetail.modality}</p>
+                  </>
+                ) : (
+                  <>
+                    <p><strong>Producto Estrella:</strong> {selectedOnboardingDetail.starProduct}</p>
+                    <p><strong>Ticket:</strong> {selectedOnboardingDetail.avgTicket}</p>
+                  </>
+                )}
                 <p><strong>Cuello de Botella:</strong> {selectedOnboardingDetail.bottleneckProcess}</p>
                 <div className="pt-3">
                   <a

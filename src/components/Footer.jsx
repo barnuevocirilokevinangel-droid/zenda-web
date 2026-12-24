@@ -2,10 +2,9 @@ import { Link } from 'react-router-dom';
 import { BookOpen } from 'lucide-react';
 
 const QUICK_LINKS = [
-  { label: 'Servicios', to: '/#verticales' },
   { label: 'Método', to: '/#metodo' },
   { label: 'Casos', to: '/#casos' },
-  { label: 'Diagnóstico 60s', to: '/#contacto' },
+  { label: 'Agendar auditoría', to: '/#contacto' },
   { label: 'Portal Clientes', to: '/onboarding' },
 ];
 
@@ -21,7 +20,7 @@ const linkClasses =
 export default function Footer() {
   return (
     <footer className="bg-zenda-dark print:hidden">
-      <div className="mx-auto max-w-7xl px-6 py-16 md:py-20">
+      <div className="mx-auto max-w-[1168px] px-6 py-16 md:py-20">
         <div className="grid grid-cols-1 gap-12 md:grid-cols-3">
           <div className="md:col-span-1">
             <Link to="/" aria-label="Zenda — inicio" className="inline-flex items-center gap-2.5">
@@ -34,7 +33,7 @@ export default function Footer() {
           </div>
 
           <nav aria-label="Enlaces rápidos">
-            <h2 className="text-xs font-semibold uppercase tracking-[0.2em] text-neutral-500">
+            <h2 className="text-xs font-semibold uppercase tracking-[0.2em] text-neutral-400">
               Navegación
             </h2>
             <ul className="mt-5 space-y-3">

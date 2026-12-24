@@ -4,6 +4,9 @@ import { motion, useReducedMotion } from 'framer-motion';
 import PageLoader from './components/PageLoader.jsx';
 import ScrollManager from './components/ScrollManager.jsx';
 import SiteLayout from './components/SiteLayout.jsx';
+import '@fontsource-variable/plus-jakarta-sans';
+import './funnel.css';
+import Confirmation from './pages/Confirmation';
 import Home from './pages/Home.jsx';
 
 // Páginas secundarias con carga diferida (lazy) para maximizar la velocidad de la landing
@@ -29,13 +32,14 @@ export default function App() {
       <motion.div
         initial={reduceMotion ? false : { opacity: 0 }}
         animate={{ opacity: 1 }}
-        transition={{ duration: 0.6, ease: 'easeOut' }}
+        transition={{ duration: reduceMotion ? 0 : 0.18, ease: 'easeOut' }}
       >
         <Suspense fallback={<div className="min-h-screen bg-[#080B11]" />}>
           <Routes>
             {/* Rutas públicas con Navbar y Footer comercial */}
             <Route element={<SiteLayout />}>
               <Route path="/" element={<Home />} />
+              <Route path="/confirmacion" element={<Confirmation />} />
               <Route path="/terminos" element={<Terms />} />
               <Route path="/privacidad" element={<Privacy />} />
               <Route path="/reclamaciones" element={<Reclamaciones />} />

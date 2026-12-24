@@ -116,7 +116,7 @@ export function CatalogMockup() {
 export function LandingMockup() {
   return (
     <Stage>
-      <BrowserFrame url="zenda.pe">
+      <BrowserFrame url="wearezenda.com">
         <div className="flex items-center justify-between">
           <span className="flex items-center gap-1.5">
             <span className="h-3 w-3 rounded-sm bg-zenda-blue" />
@@ -136,7 +136,7 @@ export function LandingMockup() {
           <Bar className="mt-1.5 h-1.5 w-1/2 bg-neutral-200" />
           <div className="mt-4 flex gap-2">
             <span className="rounded-full bg-zenda-dark px-3 py-1.5 text-[9px] font-semibold text-white">
-              Agendar diagnóstico
+              Agendar auditoría
             </span>
             <span className="rounded-full border border-neutral-300 px-3 py-1.5 text-[9px] font-semibold text-zenda-dark">
               Ver verticales
@@ -157,15 +157,15 @@ export function LandingMockup() {
   );
 }
 
-/** Zenda Core · 2 — Diagnóstico interactivo de 60 s. */
+/** Zenda Core · 2 — Diagnóstico interactivo de 3 pasos. */
 export function FunnelMockup() {
-  const options = ['Necesito más clientes', 'La operación colapsa', 'Ambos'];
+  const options = ['Faltan clientes', 'Se pierden ventas en WhatsApp', 'Desorden en caja/stock', 'Todo lo anterior'];
   return (
     <Stage>
-      <BrowserFrame url="zenda.pe/#contacto">
+      <BrowserFrame url="wearezenda.com/#contacto">
         <div className="flex items-center justify-between">
           <span className="flex items-center gap-1.5 text-[10px] font-semibold text-zenda-dark">
-            <Timer className="h-3 w-3 text-zenda-blue" /> Diagnóstico · 60 s
+            <Timer className="h-3 w-3 text-zenda-blue" /> Diagnóstico · 3 pasos
           </span>
           <span className="font-mono text-[9px] text-neutral-400">Paso 2 / 3</span>
         </div>
@@ -197,7 +197,7 @@ export function FunnelMockup() {
           ))}
         </div>
         <div className="mt-3 rounded-full bg-zenda-dark py-1.5 text-center text-[10px] font-semibold text-white">
-          Solicitar diagnóstico
+          Continuar
         </div>
       </BrowserFrame>
     </Stage>
@@ -253,7 +253,7 @@ export function RealtimeMockup() {
   return (
     <FlowDiagram
       nodes={[
-        { icon: Timer, label: 'Diagnóstico', sub: 'Formulario 60 s' },
+        { icon: Timer, label: 'Diagnóstico', sub: 'Formulario 3 pasos' },
         { icon: Database, label: 'Firestore', sub: 'leads' },
         { icon: MessageCircle, label: 'WhatsApp', sub: 'Consultor' },
       ]}

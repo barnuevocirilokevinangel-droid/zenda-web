@@ -59,7 +59,7 @@ export default function CaseGallery({ name, slides }) {
   return (
     <div>
       {/* Precarga silenciosa: solo se muestra la captura si realmente existe. */}
-      {slides.map((s) => (
+      {slides.filter(s => __LOCAL_MEDIA__.includes(s.src)).map((s) => (
         <img
           key={s.id}
           src={s.src}
@@ -102,7 +102,7 @@ export default function CaseGallery({ name, slides }) {
               transition={{ duration: reduceMotion ? 0 : 0.3, ease: 'easeOut' }}
             >
               {/* Zoom suave del contenido multimedia al hacer hover */}
-              <div className="absolute inset-0 transition-transform duration-700 ease-out hover:scale-105">
+              <div className="absolute inset-0 motion-safe:transition-transform duration-500 motion-safe:hover:scale-105">
                 {hasImage ? (
                   <img
                     src={slide.src}
@@ -132,7 +132,7 @@ export default function CaseGallery({ name, slides }) {
         role="tablist"
         aria-label={`Vistas de ${name}`}
         onKeyDown={onKeyDown}
-        className="flex items-center gap-1 overflow-x-auto border-b border-neutral-100 bg-neutral-50/70 px-4 py-2.5"
+        className="z-tabs"
       >
         {slides.map((s, i) => {
           const selected = i === active;
@@ -149,18 +149,8 @@ export default function CaseGallery({ name, slides }) {
               aria-controls={`${uid}-panel`}
               tabIndex={selected ? 0 : -1}
               onClick={() => setActive(i)}
-              className={`inline-flex shrink-0 items-center gap-2 rounded-full px-3 py-1.5 text-xs font-medium transition-all duration-300 focus:outline-none focus-visible:ring-2 focus-visible:ring-zenda-cyan ${
-                selected
-                  ? 'bg-white text-zenda-dark shadow-subtle ring-1 ring-neutral-200'
-                  : 'text-neutral-500 hover:bg-white/70 hover:text-zenda-dark'
-              }`}
+              className="z-tab"
             >
-              <span
-                aria-hidden="true"
-                className={`h-1.5 w-1.5 rounded-full transition-colors duration-300 ${
-                  selected ? 'bg-zenda-cyan' : 'bg-neutral-300'
-                }`}
-              />
               {s.tab}
             </button>
           );

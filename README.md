@@ -1,56 +1,23 @@
-# Zenda — Web Corporativa
+# WeareZenda
 
-Sitio corporativo oficial para **Zenda**, agencia especializada en adquisición digital de alto rendimiento, desarrollo de software e infraestructura de automatizaciones operativas.
+La portada combina contenido, casos reales y una solicitud de auditoría. El equipo recibe los datos en Zenda OS, colección `leads` de Firestore.
 
-Inspirado en la estética minimalista, sobria y limpia de referentes como *lathos.es*.
+## Ajustes del embudo
 
----
+En [src/config/funnel.ts](src/config/funnel.ts) se editan las dos rutas de video, el teléfono de WhatsApp con prefijo de país sin signos, los bloques de mañana y tarde en formato de 24 horas y los días de cierre adicionales. Publica los cambios para aplicarlos.
 
-## 🎨 Sistema de Diseño y Marca
+- Coloca los videos en `public/videos/vsl-zenda.mp4` y `public/videos/confirmacion-zenda.mp4` antes de compilar o indica URLs HTTPS directas a los archivos. Si faltan se muestra la portada. Reinicia Vite tras agregar archivos locales.
+- La agenda propone los próximos cinco días de lunes a viernes en Lima. Excluye feriados fijos. Agrega feriados móviles o cierres particulares a `closedDates` con formato AAAA-MM-DD.
+- El resumen guardado en la pestaña permite recargar `/confirmacion`. El horario es una solicitud. Para impedir reservas simultáneas, el flujo externo debe validar disponibilidad, bloquear el cupo al recibir la confirmación y liberar los pendientes según la política del equipo.
 
-- **Fondo primario:** Blanco puro (`#FFFFFF`)
-- **Texto principal:** Negro/Carbón (`#0B0F19` / `zenda-dark`)
-- **Acentos de marca:**
-  - `zenda-cyan`: `#00E5FF` (micro-indicadores, interacción sutil)
-  - `zenda-blue`: `#1E3A8A` (contrastes secundarios y badges)
-- **Tipografía:** Inter (sans-serif sobria, corporativa)
-- **Bordes y acabados:** `rounded-2xl` y `rounded-full` para CTAs estilo píldora.
+## Integración con n8n
 
----
+Configura `N8N_WEBHOOK_URL` en Vercel (Production) y vuelve a desplegar. Usa la URL de producción del webhook POST, sin prefijo VITE_. En desarrollo se lee del entorno del proceso de Vite.
 
-## 🚀 Inicio Rápido
+`POST /api/leads` recibe JSON. Valida `name`, `business`, `industry`, `bottleneck`, `whatsapp`, `modality`, `date` y `time`. Reenvía esos campos con teléfono normalizado (+51), `source` igual a `web-zenda`, `timeZone` igual a `America/Lima` y `createdAt` en ISO 8601.
 
-Para iniciar el servidor de desarrollo local:
+El webhook debe contestar con un estado 2xx. Devuelve `{"whatsappSent":true}` solo si se envió el WhatsApp. Así se activa la instrucción de responder CONFIRMADO. Si el webhook falta o falla, la función responde HTTP 200 al formulario válido con `forwarded:false` y la página ofrece confirmar por WhatsApp manualmente. El cliente intenta guardar la solicitud en Firestore por separado. No hay reenvío automático de solicitudes anteriores.
 
-```bash
-npm run dev
-```
+## Desarrollo
 
-La aplicación estará disponible típicamente en [http://localhost:5173](http://localhost:5173).
-
-### Otros scripts disponibles:
-
-```bash
-# Compilar para producción (TypeScript + Vite)
-npm run build
-
-# Previsualizar el build de producción localmente
-npm run preview
-```
-
----
-
-## 📁 Estructura del Proyecto
-
-```text
-src/
-├── components/
-│   ├── Navbar.jsx       # Navbar sticky con isotipo, links y CTA píldora
-│   ├── Hero.jsx         # Eyebrow, titular, subtítulo y CTAs
-│   └── Verticals.jsx    # Sección "Nuestras verticales" (3 tarjetas)
-├── App.jsx              # Composición de la página
-├── index.css            # Directivas Tailwind e import de tipografía
-└── main.jsx             # Punto de entrada de React
-tailwind.config.js       # Configuración de colores de marca y extensiones
-postcss.config.js        # Integración PostCSS con Tailwind y Autoprefixer
-```
+Ejecuta `npm ci` y `npm run dev` para iniciar Vite con el endpoint local. Usa `npm run build` para verificar TypeScript y generar `dist`. En producción Vercel sirve la ruta de API desde [api/leads.ts](api/leads.ts).

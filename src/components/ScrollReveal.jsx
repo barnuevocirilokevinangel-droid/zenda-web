@@ -1,6 +1,6 @@
 import { motion, useReducedMotion } from 'framer-motion';
 
-const OFFSET = 25;
+const OFFSET = 20;
 
 /** Desplazamiento inicial según la dirección de entrada. */
 const DIRECTIONS = {
@@ -11,7 +11,7 @@ const DIRECTIONS = {
 };
 
 /**
- * Wrapper de aparición al hacer scroll: fade-in + desplazamiento de 25px hacia su
+ * Wrapper de aparición al hacer scroll: fade-in + desplazamiento de 20px hacia su
  * posición final. Se dispara una sola vez y respeta `prefers-reduced-motion`.
  *
  * Props: `delay` (s), `direction` ("up" | "down" | "left" | "right"), `className`,
@@ -19,7 +19,7 @@ const DIRECTIONS = {
  */
 export default function ScrollReveal({
   children,
-  delay,
+  delay = 0,
   className = '',
   direction = 'up',
   as = 'div',
@@ -42,7 +42,7 @@ export default function ScrollReveal({
       initial={{ opacity: 0, ...(DIRECTIONS[direction] || DIRECTIONS.up) }}
       whileInView={{ opacity: 1, x: 0, y: 0 }}
       viewport={{ once: true, margin: '-80px' }}
-      transition={{ duration: 0.6, ease: [0.21, 0.47, 0.32, 0.98], delay: delay || 0 }}
+      transition={{ duration: 0.47, ease: [0.22, 1, 0.36, 1], delay: delay || 0 }}
       {...rest}
     >
       {children}
