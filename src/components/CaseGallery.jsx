@@ -1,15 +1,32 @@
-import { useRef, useState } from 'react';
-import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
-import { Maximize2 } from 'lucide-react';
+import { useLayoutEffect, useRef, useState } from 'react';
+import { Maximize2, X } from 'lucide-react';
+import { casePreview } from '../config/cases.js';
 
-function CaseMedia({ slide, name }) {
+function CaseImage({ slide, label, full = false }) {
+  const preview = casePreview(slide.src);
+  const [src, setSrc] = useState(full ? slide.src : preview);
+
+  return (
+    <img
+      className="object-contain"
+      width={slide.vertical ? 1512 : 2688}
+      height={slide.vertical ? 2688 : 1512}
+      src={src}
+      alt={label}
+      loading="eager"
+      decoding="async"
+      onError={() => setSrc(full ? preview : slide.src)}
+      style={full ? { backgroundImage: `url("${preview}")` } : undefined}
+    />
+  );
+}
+
+function CaseMedia({ slide, label, onExpand }) {
   const [failed, setFailed] = useState(false);
-  const [status, setStatus] = useState('loading');
-  const label = name + ' · ' + slide.alt;
   if (slide.video && __LOCAL_MEDIA__.includes(slide.video) && !failed) {
     return (
       <video
-        className="z-phone-frame"
+        className="h-full w-full object-contain"
         aria-label={label}
         poster={slide.src}
         src={slide.video}
@@ -21,34 +38,69 @@ function CaseMedia({ slide, name }) {
     );
   }
   return (
-    <a
-      href={slide.src}
-      target="_blank"
-      rel="noopener noreferrer"
-      aria-label={'Ampliar en otra pestaña · ' + label}
+    <button
+      type="button"
+      className="z-case-preview"
+      aria-label={'Ampliar captura de ' + label}
+      aria-haspopup="dialog"
+      onClick={onExpand}
     >
-      {status === 'loading' && <span role="status">Cargando captura…</span>}
-      {status === 'error' && <span role="status">Abrir captura original</span>}
-      <img
-        className={slide.vertical ? 'z-phone-frame' : undefined}
-        loading="lazy"
-        decoding="async"
-        src={slide.src}
-        alt={label}
-        style={{ opacity: status === 'ready' ? 1 : 0, transition: 'opacity 0.18s ease-out' }}
-        onLoad={() => setStatus('ready')}
-        onError={() => setStatus('error')}
-      />
-    </a>
+      <CaseImage slide={slide} label={label} />
+    </button>
+  );
+}
+
+function LightboxImage({ slide, label }) {
+  const image = useRef(null);
+  const [zoom, setZoom] = useState(null);
+
+  function toggleZoom(event) {
+    if (zoom) return setZoom(null);
+    const rect = image.current.getBoundingClientRect();
+    setZoom({
+      x: event.detail ? (event.clientX - rect.left) / rect.width : 0.5,
+      y: event.detail ? (event.clientY - rect.top) / rect.height : 0.5,
+    });
+  }
+
+  useLayoutEffect(() => {
+    if (!zoom) return;
+    const dialog = image.current.closest('dialog');
+    const rect = image.current.getBoundingClientRect();
+    dialog.scrollBy(
+      rect.left + rect.width * zoom.x - dialog.clientWidth / 2,
+      rect.top + rect.height * zoom.y - dialog.clientHeight / 2,
+    );
+  }, [zoom]);
+
+  return (
+    <button
+      ref={image}
+      type="button"
+      className="z-lightbox-image"
+      style={{ '--ratio': slide.vertical ? '9 / 16' : '16 / 9' }}
+      aria-label={zoom ? 'Ajustar a la pantalla' : 'Acercar para ver detalles'}
+      aria-pressed={!!zoom}
+      onClick={toggleZoom}
+    >
+      <CaseImage slide={slide} label={label} full />
+    </button>
   );
 }
 
 export default function CaseGallery({ item }) {
   const { id, name, category, description, gallery } = item;
   const [active, setActive] = useState(0);
-  const reduced = useReducedMotion();
+  const [expanded, setExpanded] = useState(false);
+  const dialog = useRef(null);
   const tabs = useRef([]);
   const slide = gallery[active];
+  const label = name + ' · ' + slide.alt;
+
+  function expand() {
+    setExpanded(true);
+    dialog.current.showModal();
+  }
 
   function handleKey(event) {
     const count = gallery.length;
@@ -97,24 +149,32 @@ export default function CaseGallery({ item }) {
         aria-labelledby={id + '-tab-' + active}
         className="z-evidence"
       >
-        <div className="z-case-stage" data-vertical={!!slide.vertical}>
-          <AnimatePresence initial={false}>
-            <motion.div
-              key={slide.src}
-              className="z-case-slide"
-              initial={reduced ? false : { opacity: 0, y: 5 }}
-              animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0 }}
-              transition={{ duration: reduced ? 0 : 0.24, ease: [0.22, 1, 0.36, 1] }}
-            >
-              <CaseMedia slide={slide} name={name} />
-            </motion.div>
-          </AnimatePresence>
+        <div className={slide.vertical ? 'z-phone-frame aspect-[9/16]' : 'aspect-video'}>
+          <CaseMedia key={slide.src} slide={slide} label={label} onExpand={expand} />
         </div>
-        <a className="z-expand" href={slide.src} target="_blank" rel="noopener noreferrer">
+        <button className="z-expand" type="button" aria-haspopup="dialog" onClick={expand}>
           <Maximize2 size={14} aria-hidden="true" />
           Ampliar captura
-        </a>
+        </button>
+        <dialog
+          ref={dialog}
+          className="z-lightbox"
+          aria-label={label}
+          onClick={(event) => {
+            if (event.target === event.currentTarget) event.currentTarget.close();
+          }}
+          onClose={() => setExpanded(false)}
+        >
+          <button
+            type="button"
+            className="z-lightbox-close"
+            aria-label="Cerrar captura"
+            onClick={() => dialog.current.close()}
+          >
+            <X aria-hidden="true" />
+          </button>
+          {expanded && <LightboxImage slide={slide} label={label} />}
+        </dialog>
       </div>
     </article>
   );
